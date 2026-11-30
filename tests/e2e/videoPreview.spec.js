@@ -271,3 +271,11 @@ test('a bad URL param falls back to the saved setting, and a good one still wins
   await expect(page.getByLabel(/hex color value/i)).toHaveValue('00FF00');
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '90');
 });
+
+// Bugfix: parseInt('120abc') naively accepted 120. Number('120abc') is NaN, so it falls back.
+test('a threshold param with trailing non-digits falls back to built-in defaults', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4?threshold=120abc');
+
+  const slider = page.getByRole('slider');
+  await expect(slider).toHaveAttribute('aria-valuenow', '60');
+});

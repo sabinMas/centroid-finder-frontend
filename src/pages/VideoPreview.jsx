@@ -31,8 +31,10 @@ export function VideoPreview() {
   });
   const [threshold, setThreshold] = useState(function initThreshold() {
     const param = searchParams.get('threshold');
-    const parsed = parseInt(param, 10);
-    if (isValidThreshold(parsed)) return parsed;
+    if (param) {
+      const num = Number(param);
+      if (Number.isInteger(num) && isValidThreshold(num)) return num;
+    }
     return loadSettings().defaultThreshold;
   });
   const [jobId, setJobId] = useState(null);
