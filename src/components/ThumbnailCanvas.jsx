@@ -1,13 +1,9 @@
 // Draws a video's thumbnail on a canvas, binarizes it in the browser, and marks the
 // largest centroid so the user can tune color and threshold before running a full job.
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Alert, Box, Typography } from '@mui/material';
-import { binarize } from '../lib/centroid/binarize.js';
-import { findLargestCentroid } from '../lib/centroid/index.js';
-
-const CENTROID_DOT_COLOR = '#ff1744';
-const THUMBNAIL_LOAD_ERROR =
-  "Couldn't load this video's first frame. Make sure the backend is running and ffmpeg is installed.";
+import { useThumbnailImage } from '../hooks/useThumbnailImage.js';
+import { useBinarizedPreview } from '../hooks/useBinarizedPreview.js';
 
 /**
  * @param {{ thumbnailUrl: string, targetColorHex: string, threshold: number }} props
@@ -15,66 +11,9 @@ const THUMBNAIL_LOAD_ERROR =
 export function ThumbnailCanvas({ thumbnailUrl, targetColorHex, threshold }) {
   const originalCanvasRef = useRef(null);
   const binaryCanvasRef = useRef(null);
-  const [sourceImageData, setSourceImageData] = useState(null);
-  const [loadError, setLoadError] = useState(null);
 
-  useEffect(function loadThumbnailImage() {
-    let isCurrentLoad = true;
-    const image = new Image();
-
-    image.onload = function handleImageLoad() {
-      if (!isCurrentLoad) return;
-      const originalCanvas = originalCanvasRef.current;
-      originalCanvas.width = image.naturalWidth;
-      originalCanvas.height = image.naturalHeight;
-      const originalContext = originalCanvas.getContext('2d', { willReadFrequently: true });
-      originalContext.drawImage(image, 0, 0);
-      setLoadError(null);
-      setSourceImageData(originalContext.getImageData(0, 0, image.naturalWidth, image.naturalHeight));
-    };
-    image.onerror = function handleImageError() {
-      if (!isCurrentLoad) return;
-      setSourceImageData(null);
-      setLoadError(THUMBNAIL_LOAD_ERROR);
-    };
-    image.src = thumbnailUrl;
-
-    return function ignoreStaleLoad() {
-      isCurrentLoad = false;
-    };
-  }, [thumbnailUrl]);
-
-  useEffect(function drawBinarizedPreview() {
-    if (!sourceImageData) return;
-
-    const { width, height } = sourceImageData;
-    const binaryCanvas = binaryCanvasRef.current;
-    binaryCanvas.width = width;
-    binaryCanvas.height = height;
-    const binaryContext = binaryCanvas.getContext('2d');
-    const binaryImageData = binaryContext.createImageData(width, height);
-
-    const binary = binarize(sourceImageData, targetColorHex, threshold);
-    for (let pixelIndex = 0; pixelIndex < binary.length; pixelIndex++) {
-      const shade = binary[pixelIndex] === 1 ? 255 : 0;
-      const offset = pixelIndex * 4;
-      binaryImageData.data[offset] = shade;
-      binaryImageData.data[offset + 1] = shade;
-      binaryImageData.data[offset + 2] = shade;
-      binaryImageData.data[offset + 3] = 255;
-    }
-    binaryContext.putImageData(binaryImageData, 0, 0);
-
-    const centroid = findLargestCentroid(sourceImageData, targetColorHex, threshold);
-    if (centroid) {
-      // Scale the dot with the frame so it stays visible once the canvas is shrunk to fit.
-      const dotRadius = Math.max(4, Math.round(width / 100));
-      binaryContext.fillStyle = CENTROID_DOT_COLOR;
-      binaryContext.beginPath();
-      binaryContext.arc(centroid.x, centroid.y, dotRadius, 0, Math.PI * 2);
-      binaryContext.fill();
-    }
-  }, [sourceImageData, targetColorHex, threshold]);
+  const { sourceImageData, loadError } = useThumbnailImage(thumbnailUrl, originalCanvasRef);
+  useBinarizedPreview(binaryCanvasRef, sourceImageData, targetColorHex, threshold);
 
   return (
     <Box>
