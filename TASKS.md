@@ -37,7 +37,13 @@ Handles used below: **Mason = `sabinMas`**, **Drew = `onjamm`**.
    ```
    git checkout <your-branch> && git merge main
    ```
-10. **One open branch per agent per repo.** Take tasks in the merge order of Section 4. Different repos can run at the same time.
+10. **Several open PRs are allowed.** Each person may have more than one open PR in a repo at the same time (use a draft PR for work in progress), on these conditions:
+    - Every branch starts from the latest `main`, never from another open branch. No stacking: a squash merge of the earlier PR leaves the later ones conflicting.
+    - No two open PRs touch the same file. Check the tasks' "May touch" lists against each other before you open a second PR. Tasks that share a file wait for the earlier one to merge, in the order of Section 4.
+    - A task that lists a dependency ("Depends on", or a gate in Section 4) starts after that dependency has merged.
+    - Review the oldest PR first. Merge in the order PRs become ready, not in task number order, and wait for green CI before asking for an LGTM.
+    - Rule 9 still applies: after any PR merges, merge `main` into your other open branches.
+    Different repos can run at the same time. (Changed 2026-11-30 with both partners' agreement; it used to be one open branch per agent per repo.)
 11. **Never delete the branches the professor grades.** Backend: `main`, `server`, `video`, `video-agentic-approach`. Frontend: `main`, `onjamm-dev`, `sabinmas-dev`.
 12. **Secrets.** Supabase keys live only in `.env` files, which are gitignored. Share them through a password manager, never through chat, the pair relay, a commit or a PR. The **service-role key** is server-only and must never reach the frontend or any `VITE_` variable.
 13. **README is human-written.** Our `polish.md` says the README must not be AI-written, because recruiters spot that style. For the two README tasks (B-D3, F-D1) the agent does **not** draft prose. It may run commands to check the README's steps, check links, and leave review comments. Commits to a README contain only human-written text.
@@ -153,7 +159,7 @@ Mason:  F-API1 -> F-N1 -> F-R3 -> F-S2 -> F-O1 -> F-B1 -> F-S1 -> F-P1 -> F-A1 -
 Drew:   F-U1 -> F-E2 -> F-R2 -> F-C1 -> F-J1 -> F-M1 -> F-P2 -> F-B2 -> F-UX1 -> F-MB1 -> F-T2 -> F-D2
 ```
 
-Drew's page tasks all touch `VideoPreview.jsx`, `VideoChooser.jsx` or `ThumbnailCanvas.jsx`, so they go strictly in this order.
+Drew's page tasks that touch `VideoPreview.jsx`, `VideoChooser.jsx` or `ThumbnailCanvas.jsx` go strictly in this order. F-J1 (`JobsPage.jsx`, `JobsTable.jsx`) and F-M1 (`MetadataPage.jsx`, `MetadataPanel.jsx`, `VideoListItem.jsx`) touch different files, so each may be open next to that chain once its gate has cleared (F-M1 and F-UX1 both edit `VideoListItem.jsx`, so those two are never open together). Mason's F-B1, F-A1, F-ST1 and F-X1 touch different files and may be open together (rule 10). F-A2 waits for F-A1, and F-TH1 then F-TH2 stay in order because they share `theme.js` and the nav.
 
 ### Cross-repo and cross-lane gates
 
