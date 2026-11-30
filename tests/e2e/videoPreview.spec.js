@@ -191,3 +191,36 @@ test('invalid URL params fall back to built-in defaults', async ({ page }) => {
   const slider = page.getByRole('slider');
   await expect(slider).toHaveAttribute('aria-valuenow', '60');
 });
+
+// F-B2: with no URL params, the starting color and threshold come from the saved settings
+// (src/lib/settings.js), and only after that from the built-in defaults.
+const SETTINGS_KEY = 'centroidFinder.settings';
+
+test('with no URL params the controls start from the saved settings', async ({ page }) => {
+  await page.addInitScript(function seedSettings(key) {
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({ defaultColorHex: '00FF00', defaultThreshold: 150, themeMode: 'system' }),
+    );
+  }, SETTINGS_KEY);
+
+  await page.goto('/preview/salamander1.mp4');
+
+  await expect(page.getByLabel(/hex color value/i)).toHaveValue('00FF00');
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '150');
+});
+
+test('a bad URL param falls back to the saved setting, and a good one still wins', async ({ page }) => {
+  await page.addInitScript(function seedSettings(key) {
+    window.localStorage.setItem(
+      key,
+      JSON.stringify({ defaultColorHex: '00FF00', defaultThreshold: 150, themeMode: 'system' }),
+    );
+  }, SETTINGS_KEY);
+
+  // The color is bad (falls back to the saved 00FF00); the threshold is good (overrides the saved 150).
+  await page.goto('/preview/salamander1.mp4?color=nope&threshold=90');
+
+  await expect(page.getByLabel(/hex color value/i)).toHaveValue('00FF00');
+  await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '90');
+});
