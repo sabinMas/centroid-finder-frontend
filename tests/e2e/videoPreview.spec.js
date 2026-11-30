@@ -112,6 +112,26 @@ test('the Process button is disabled while a job is running to prevent double su
   await expect(processBtn).toBeDisabled();
 });
 
+// F-C1: clicking the original frame samples the color and updates the hex field.
+test('clicking the original frame updates the target color hex field', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4');
+
+  const originalCanvas = page.getByTestId('original-canvas');
+  await expect(originalCanvas).toBeVisible();
+
+  // The hex field starts at the default value.
+  const hexField = page.getByLabel(/hex color value/i);
+  await expect(hexField).toHaveValue('4F080B');
+
+  // Wait for the thumbnail image to be drawn onto the canvas before clicking.
+  await expect(originalCanvas).toHaveAttribute('data-loaded', 'true');
+
+  // The thumbnail is a 1×1 black pixel — clicking anywhere samples #000000.
+  await originalCanvas.click();
+
+  await expect(hexField).not.toHaveValue('4F080B');
+});
+
 // F-S1: a result link that is not /results/<uuid>.csv must never become a download href.
 test('shows an error instead of a download link when the result link is not a results path', async ({ page }) => {
   await page.route('**/process/salamander1.mp4*', function respondWithJobId(route) {
@@ -126,4 +146,27 @@ test('shows an error instead of a download link when the result link is not a re
 
   await expect(page.getByText(/invalid result link/i)).toBeVisible();
   await expect(page.getByRole('link', { name: /download csv/i })).toHaveCount(0);
+});
+
+// F-C1: the hex field must be editable by typing. A half-typed color is not valid yet, so the
+// field has to keep what was typed instead of snapping back to the last valid color.
+test('the hex field can be edited by typing, and an incomplete color is restored on blur', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4');
+  const hexField = page.getByLabel(/hex color value/i);
+  await expect(hexField).toHaveValue('4F080B');
+
+  await hexField.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(hexField).toHaveValue('4F08');
+
+  await page.keyboard.type('ff');
+  await expect(hexField).toHaveValue('4F08FF');
+
+  // Delete a character and leave the field: the last complete color comes back.
+  await page.keyboard.press('Backspace');
+  await expect(hexField).toHaveValue('4F08F');
+  await hexField.blur();
+  await expect(hexField).toHaveValue('4F08FF');
 });

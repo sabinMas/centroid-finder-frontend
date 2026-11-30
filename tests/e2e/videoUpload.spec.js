@@ -95,8 +95,10 @@ test('shows an error when the server is unreachable', async ({ page }) => {
     buffer: Buffer.from('fake'),
   });
 
-  // Any error alert is fine — the exact message depends on the browser's network error text.
-  await expect(page.getByRole('alert')).toBeVisible();
+  // Any error alert is fine, since the exact message depends on the browser's network error
+  // text. Leave out the "No videos found" notice (also an alert) that shows once the empty
+  // list has loaded, or the locator matches two elements and Playwright's strict mode fails.
+  await expect(page.getByRole('alert').filter({ hasNotText: /no videos found/i })).toBeVisible();
   await expect(page.getByText(/uploaded and ready/i)).not.toBeVisible();
 });
 
