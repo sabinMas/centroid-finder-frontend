@@ -81,8 +81,12 @@ export function VideoChooser() {
     handleRetry();
   }
 
-  function handleVideoSelect(filename) {
-    navigate(`/preview/${encodeURIComponent(filename)}`);
+  function handleVideoSelect(filename, settings) {
+    const params = new URLSearchParams();
+    if (settings?.targetColorHex) params.set('color', settings.targetColorHex);
+    if (settings?.threshold !== undefined) params.set('threshold', String(settings.threshold));
+    const query = params.toString();
+    navigate(`/preview/${encodeURIComponent(filename)}${query ? `?${query}` : ''}`);
   }
 
   function handleClearRecentJobs() {
@@ -214,7 +218,7 @@ function VideoListSection({ fetchStatus, videoList, onVideoSelect, onRetry }) {
  */
 function RecentJobListItem({ recentJob, onClick }) {
   function handleClick() {
-    onClick(recentJob.filename);
+    onClick(recentJob.filename, { targetColorHex: recentJob.targetColorHex, threshold: recentJob.threshold });
   }
 
   const startedAtLabel = new Date(recentJob.startedAt).toLocaleString();

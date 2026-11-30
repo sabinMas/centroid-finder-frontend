@@ -3,7 +3,7 @@
 // (computed in the browser by lib/centroid), then starts a backend processing job
 // (api/process.js) and watches its status.
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getThumbnailUrl } from '../api/thumbnail.js';
@@ -15,17 +15,26 @@ import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
 import { withLoading } from '../components/hoc/withLoading.jsx';
 import { addRecentJob } from '../lib/recentJobs.js';
 import { useJobPolling } from '../hooks/useJobPolling.js';
-
-const DEFAULT_TARGET_COLOR_HEX = '4F080B';
-const DEFAULT_THRESHOLD = 60;
+import { isValidColorHex, isValidThreshold, loadSettings } from '../lib/settings.js';
 
 const JobStatusPanelWithLoading = withLoading(JobStatusPanel);
 
 export function VideoPreview() {
   const { filename } = useParams();
   const navigate = useNavigate();
-  const [targetColorHex, setTargetColorHex] = useState(DEFAULT_TARGET_COLOR_HEX);
-  const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
+  const [searchParams] = useSearchParams();
+
+  const [targetColorHex, setTargetColorHex] = useState(function initColor() {
+    const param = searchParams.get('color');
+    if (isValidColorHex(param)) return param.toUpperCase();
+    return loadSettings().defaultColorHex;
+  });
+  const [threshold, setThreshold] = useState(function initThreshold() {
+    const param = searchParams.get('threshold');
+    const parsed = parseInt(param, 10);
+    if (isValidThreshold(parsed)) return parsed;
+    return loadSettings().defaultThreshold;
+  });
   const [jobId, setJobId] = useState(null);
   const [isSubmittingJob, setIsSubmittingJob] = useState(false);
 
