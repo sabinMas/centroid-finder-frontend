@@ -7,9 +7,9 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   Link,
   Paper,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -43,9 +43,34 @@ const STATUS_COLORS = { processing: 'warning', done: 'success', error: 'error' }
 export function JobsTable({ rows, loading, error, onRetry }) {
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }} aria-label="Loading jobs">
-        <CircularProgress />
-      </Box>
+      <TableContainer component={Paper} variant="outlined">
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Video</TableCell>
+              <TableCell>Color</TableCell>
+              <TableCell>Threshold</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell>Started</TableCell>
+              <TableCell align="right">Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {[0, 1, 2].map(function renderSkeletonRow(i) {
+              return (
+                <TableRow key={i}>
+                  <TableCell><Skeleton width={160} /></TableCell>
+                  <TableCell><Skeleton width={80} /></TableCell>
+                  <TableCell><Skeleton width={36} /></TableCell>
+                  <TableCell><Skeleton width={76} /></TableCell>
+                  <TableCell><Skeleton width={130} /></TableCell>
+                  <TableCell align="right"><Skeleton width={80} /></TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
     );
   }
 
@@ -89,12 +114,18 @@ export function JobsTable({ rows, loading, error, onRetry }) {
   );
 }
 
+function formatDate(dateString) {
+  if (!dateString) return '—';
+  const d = new Date(dateString);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
+}
+
 /**
  * @param {{ row: JobRow }} props
  */
 function JobRow({ row }) {
   const previewHref = buildPreviewHref(row);
-  const startedLabel = new Date(row.createdAt).toLocaleString();
+  const startedLabel = formatDate(row.createdAt);
 
   return (
     <TableRow>

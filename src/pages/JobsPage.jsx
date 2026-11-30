@@ -2,7 +2,7 @@
 // Route: /jobs
 // Shows the signed-in user's jobs from the backend, or the guest's local recent jobs.
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Container, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Container, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { getJobs } from '../api/jobs.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -62,7 +62,9 @@ export function JobsPage() {
   if (authLoading) {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }} aria-label="Loading jobs" />
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }} aria-label="Loading jobs">
+          <CircularProgress />
+        </Box>
       </Container>
     );
   }
@@ -79,20 +81,23 @@ function SignedInView({ user }) {
   const [rows, setRows] = useState([]);
   const [fetchStatus, setFetchStatus] = useState('loading');
   const [fetchError, setFetchError] = useState(null);
+  const [pollError, setPollError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
 
-  // Tracks whether there are processing rows so the visibility handler can decide to resume.
   const hasProcessingRef = useRef(false);
+  // True once we've received at least one successful response — background polls failing after
+  // this point should not replace the table.
+  const hasLoadedRef = useRef(false);
 
   useEffect(function fetchAndScheduleRefresh() {
     let cancelled = false;
     let timeoutId;
 
-    // Background polls silently update — only handleRetry() resets to 'loading' (from an event
-    // handler, not here), so the table stays visible between polls.
     getJobs()
       .then(function onSuccess(list) {
         if (cancelled) return;
+        hasLoadedRef.current = true;
+        setPollError(null);
         const normalized = list.map(normalizeApiJob);
         setRows(normalized);
         setFetchStatus(normalized.length === 0 ? 'empty' : 'success');
@@ -109,8 +114,13 @@ function SignedInView({ user }) {
       })
       .catch(function onError(err) {
         if (cancelled) return;
-        setFetchStatus('error');
-        setFetchError(err.message ?? 'Failed to load jobs');
+        if (hasLoadedRef.current) {
+          // Background poll failed — keep the table and show a dismissible banner.
+          setPollError(err.message ?? 'Failed to refresh jobs');
+        } else {
+          setFetchStatus('error');
+          setFetchError(err.message ?? 'Failed to load jobs');
+        }
       });
 
     function onVisibilityChange() {
@@ -131,7 +141,9 @@ function SignedInView({ user }) {
   }, [user, retryCount]);
 
   function handleRetry() {
+    hasLoadedRef.current = false;
     setFetchStatus('loading');
+    setFetchError(null);
     setRetryCount(function inc(c) { return c + 1; });
   }
 
@@ -140,6 +152,11 @@ function SignedInView({ user }) {
       <Typography variant="h4" component="h1" gutterBottom>
         Jobs
       </Typography>
+      {pollError && (
+        <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setPollError(null)}>
+          {pollError}
+        </Alert>
+      )}
       <JobsTable
         rows={rows}
         loading={fetchStatus === 'loading'}
