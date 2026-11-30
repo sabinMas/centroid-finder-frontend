@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import { getVideos } from '../api/videos.js';
 import { VideoListItem } from '../components/VideoListItem.jsx';
+import { VideoUpload } from '../components/VideoUpload.jsx';
 import { clearRecentJobs, loadRecentJobs } from '../lib/recentJobs.js';
 
 /**
@@ -47,6 +48,7 @@ export function VideoChooser() {
   // it re-runs on each retry without needing to call setFetchStatus inside the effect.
   const [retryCount, setRetryCount] = useState(0);
   const [recentJobList, setRecentJobList] = useState(loadRecentJobs);
+  const [newFilename, setNewFilename] = useState(null);
   const navigate = useNavigate();
 
   useEffect(function fetchVideos() {
@@ -74,6 +76,11 @@ export function VideoChooser() {
     setRetryCount(function increment(c) { return c + 1; });
   }
 
+  function handleUploadSuccess(filename) {
+    setNewFilename(filename);
+    handleRetry();
+  }
+
   function handleVideoSelect(filename) {
     navigate(`/preview/${encodeURIComponent(filename)}`);
   }
@@ -88,6 +95,23 @@ export function VideoChooser() {
       <Typography variant="h4" gutterBottom>
         Choose a Video
       </Typography>
+
+      <VideoUpload onUploadSuccess={handleUploadSuccess} />
+
+      {newFilename && (
+        <Alert
+          severity="success"
+          sx={{ mb: 2 }}
+          onClose={() => setNewFilename(null)}
+          action={
+            <Button size="small" color="success" onClick={() => handleVideoSelect(newFilename)}>
+              Open
+            </Button>
+          }
+        >
+          &ldquo;{newFilename}&rdquo; uploaded and ready.
+        </Alert>
+      )}
 
       <VideoListSection
         fetchStatus={fetchStatus}
