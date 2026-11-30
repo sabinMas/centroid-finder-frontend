@@ -10,17 +10,64 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('updating the threshold slider re-renders the canvas', async ({ page }) => {
+// Helper: reads [R,G,B,A] of the top-left pixel of the binarized canvas.
+async function readBinaryCanvasPixel(page) {
+  return page.evaluate(function getPixel() {
+    const canvas = document.querySelector('[data-testid="thumbnail-canvas"]');
+    return Array.from(canvas.getContext('2d').getImageData(0, 0, 1, 1).data);
+  });
+}
+
+test('updating the threshold slider redraws the binarized canvas', async ({ page }) => {
   await page.goto('/preview/salamander1.mp4');
 
-  const canvas = page.getByTestId('thumbnail-canvas');
-  await expect(canvas).toBeVisible();
+  // Wait for the original canvas to have image data before reading pixels.
+  await expect(page.getByTestId('original-canvas')).toHaveAttribute('data-loaded', 'true');
 
+  // Thumbnail is a 1×1 black pixel. Default color #4F080B at threshold 60:
+  // color-distance(black, #4F080B) ≈ 80, which is > 60, so pixel does not match
+  // and the binarized canvas is black.
+  const before = await readBinaryCanvasPixel(page);
+  expect(before[0]).toBe(0);  // R=0 → black
+
+  // Raise threshold to 90 (> 80) so the pixel now matches → canvas turns white.
   const slider = page.getByRole('slider');
   await slider.focus();
-  await slider.press('ArrowRight');
+  for (let i = 0; i < 31; i++) {
+    await slider.press('ArrowRight');
+  }
 
-  await expect(canvas).toBeVisible();
+  // Wait for the canvas pixel to actually change — this fails if nothing redraws.
+  await page.waitForFunction(function pixelIsWhite() {
+    const c = document.querySelector('[data-testid="thumbnail-canvas"]');
+    return c.getContext('2d').getImageData(0, 0, 1, 1).data[0] === 255;
+  }, null, { timeout: 5000 });
+
+  const after = await readBinaryCanvasPixel(page);
+  expect(after[0]).toBe(255);  // R=255 → white
+});
+
+test('changing the target color redraws the binarized canvas', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4');
+
+  await expect(page.getByTestId('original-canvas')).toHaveAttribute('data-loaded', 'true');
+
+  // Initial state: black pixel does not match #4F080B at threshold 60 → black canvas.
+  const before = await readBinaryCanvasPixel(page);
+  expect(before[0]).toBe(0);
+
+  // Type #000000 (black) in the hex field — now the pixel matches exactly → white canvas.
+  const hexField = page.getByLabel(/hex color value/i);
+  await hexField.fill('000000');
+  await hexField.press('Tab');
+
+  await page.waitForFunction(function pixelIsWhite() {
+    const c = document.querySelector('[data-testid="thumbnail-canvas"]');
+    return c.getContext('2d').getImageData(0, 0, 1, 1).data[0] === 255;
+  }, null, { timeout: 5000 });
+
+  const after = await readBinaryCanvasPixel(page);
+  expect(after[0]).toBe(255);
 });
 
 test('shows an error when the thumbnail fails to load', async ({ page }) => {
