@@ -86,6 +86,7 @@ export function VideoPreview() {
         thumbnailUrl={getThumbnailUrl(filename)}
         targetColorHex={targetColorHex}
         threshold={threshold}
+        onColorSample={setTargetColorHex}
       />
       <Box sx={{ mt: 3 }}>
         <JobStatusPanelWithLoading

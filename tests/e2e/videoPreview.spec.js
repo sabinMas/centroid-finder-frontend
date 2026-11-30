@@ -112,6 +112,26 @@ test('the Process button is disabled while a job is running to prevent double su
   await expect(processBtn).toBeDisabled();
 });
 
+// F-C1: clicking the original frame samples the color and updates the hex field.
+test('clicking the original frame updates the target color hex field', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4');
+
+  const originalCanvas = page.getByTestId('original-canvas');
+  await expect(originalCanvas).toBeVisible();
+
+  // The hex field starts at the default value.
+  const hexField = page.getByLabel(/hex color value/i);
+  await expect(hexField).toHaveValue('4F080B');
+
+  // Wait for the thumbnail image to be drawn onto the canvas before clicking.
+  await expect(originalCanvas).toHaveAttribute('data-loaded', 'true');
+
+  // The thumbnail is a 1×1 black pixel — clicking anywhere samples #000000.
+  await originalCanvas.click();
+
+  await expect(hexField).not.toHaveValue('4F080B');
+});
+
 // F-S1: a result link that is not /results/<uuid>.csv must never become a download href.
 test('shows an error instead of a download link when the result link is not a results path', async ({ page }) => {
   await page.route('**/process/salamander1.mp4*', function respondWithJobId(route) {
