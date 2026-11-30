@@ -57,6 +57,61 @@ test('clicking process shows a job status once the backend responds', async ({ p
   await expect(page.getByRole('link', { name: /download csv/i })).toBeVisible();
 });
 
+// F-E2: sturdier polling tests
+
+test('a single failed poll recovers and shows the job result', async ({ page }) => {
+  await page.route('**/process/salamander1.mp4*', function respondWithJobId(route) {
+    route.fulfill({ json: { jobId: 'job-recover' } });
+  });
+
+  let statusCallCount = 0;
+  await page.route('**/process/job-recover/status', function recoverOnSecond(route) {
+    statusCallCount += 1;
+    if (statusCallCount === 1) {
+      route.abort();
+    } else {
+      route.fulfill({ json: { status: 'done', result: '/results/3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b.csv' } });
+    }
+  });
+
+  await page.goto('/preview/salamander1.mp4');
+  await page.getByRole('button', { name: /process video/i }).click();
+
+  await expect(page.getByText(/processing complete/i)).toBeVisible({ timeout: 10000 });
+});
+
+test('repeated poll failures show a Try again action', async ({ page }) => {
+  await page.route('**/process/salamander1.mp4*', function respondWithJobId(route) {
+    route.fulfill({ json: { jobId: 'job-fail' } });
+  });
+
+  await page.route('**/process/job-fail/status', function alwaysFail(route) {
+    route.abort();
+  });
+
+  await page.goto('/preview/salamander1.mp4');
+  await page.getByRole('button', { name: /process video/i }).click();
+
+  await expect(page.getByRole('button', { name: /try again/i })).toBeVisible({ timeout: 15000 });
+});
+
+test('the Process button is disabled while a job is running to prevent double submit', async ({ page }) => {
+  await page.route('**/process/salamander1.mp4*', function respondWithJobId(route) {
+    route.fulfill({ json: { jobId: 'job-once' } });
+  });
+
+  await page.route('**/process/job-once/status', function alwaysProcessing(route) {
+    route.fulfill({ json: { status: 'processing' } });
+  });
+
+  await page.goto('/preview/salamander1.mp4');
+
+  const processBtn = page.getByRole('button', { name: /process video/i });
+  await processBtn.click();
+
+  await expect(processBtn).toBeDisabled();
+});
+
 // F-S1: a result link that is not /results/<uuid>.csv must never become a download href.
 test('shows an error instead of a download link when the result link is not a results path', async ({ page }) => {
   await page.route('**/process/salamander1.mp4*', function respondWithJobId(route) {
