@@ -1,0 +1,12 @@
+# Weekly dependency checks for npm packages and the GitHub Actions we use.
+# Do not merge a Dependabot PR while another task that edits package.json is open.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
