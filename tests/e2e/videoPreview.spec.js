@@ -147,3 +147,26 @@ test('shows an error instead of a download link when the result link is not a re
   await expect(page.getByText(/invalid result link/i)).toBeVisible();
   await expect(page.getByRole('link', { name: /download csv/i })).toHaveCount(0);
 });
+
+// F-C1: the hex field must be editable by typing. A half-typed color is not valid yet, so the
+// field has to keep what was typed instead of snapping back to the last valid color.
+test('the hex field can be edited by typing, and an incomplete color is restored on blur', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4');
+  const hexField = page.getByLabel(/hex color value/i);
+  await expect(hexField).toHaveValue('4F080B');
+
+  await hexField.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(hexField).toHaveValue('4F08');
+
+  await page.keyboard.type('ff');
+  await expect(hexField).toHaveValue('4F08FF');
+
+  // Delete a character and leave the field: the last complete color comes back.
+  await page.keyboard.press('Backspace');
+  await expect(hexField).toHaveValue('4F08F');
+  await hexField.blur();
+  await expect(hexField).toHaveValue('4F08FF');
+});
