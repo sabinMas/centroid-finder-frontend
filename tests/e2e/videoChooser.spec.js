@@ -24,18 +24,22 @@ test('renders a list entry for each available video and navigates to its preview
 // states the new error-handling UI must cover.
 
 test('shows a spinner while the video list is loading', async ({ page }) => {
-  // Hold the response so the page stays in the loading state long enough to assert.
+  // Use a promise so we know the route handler has captured the request before
+  // calling resolveRoute() — without this, resolveRoute can be undefined on fast
+  // runners or when Supabase auth adds an extra tick before the videos request fires.
   let resolveRoute;
-  await page.route('**/api/videos', function holdRequest(route) {
-    resolveRoute = () => route.fulfill({ json: ['salamander1.mp4'] });
+  const requestCaptured = new Promise(function capture(resolve) {
+    page.route('**/api/videos', function holdRequest(route) {
+      resolveRoute = () => route.fulfill({ json: ['salamander1.mp4'] });
+      resolve();
+    });
   });
 
   await page.goto('/videos');
+  await requestCaptured;
 
-  // The loading spinner must appear while the request is in flight.
   await expect(page.getByLabel('Loading videos')).toBeVisible();
 
-  // Resolve the held request and confirm the list appears (not stuck on spinner).
   resolveRoute();
   await expect(page.getByText('salamander1.mp4')).toBeVisible();
   await expect(page.getByLabel('Loading videos')).not.toBeVisible();
