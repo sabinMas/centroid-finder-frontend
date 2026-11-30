@@ -99,3 +99,37 @@ test('shows an error when the server is unreachable', async ({ page }) => {
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText(/uploaded and ready/i)).not.toBeVisible();
 });
+
+test('the Upload and Record buttons can be reached with the keyboard', async ({ page }) => {
+  await page.route('**/api/videos', function handleRoutes(route) {
+    route.fulfill({ json: [] });
+  });
+
+  await page.goto('/videos');
+
+  const uploadButton = page.getByRole('button', { name: 'Upload video' });
+  const recordButton = page.getByRole('button', { name: 'Record' });
+  await uploadButton.focus();
+  await expect(uploadButton).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(recordButton).toBeFocused();
+});
+
+test('rejects a format the server does not accept before uploading', async ({ page }) => {
+  let uploadRequests = 0;
+  await page.route('**/api/videos', function handleRoutes(route) {
+    if (route.request().method() === 'POST') uploadRequests += 1;
+    route.fulfill({ json: [] });
+  });
+
+  await page.goto('/videos');
+
+  await page.locator('#upload-file-input').setInputFiles({
+    name: 'clip.3gp',
+    mimeType: 'video/3gpp',
+    buffer: Buffer.from('fake'),
+  });
+
+  await expect(page.getByText(/not a supported video format/i)).toBeVisible();
+  expect(uploadRequests).toBe(0);
+});

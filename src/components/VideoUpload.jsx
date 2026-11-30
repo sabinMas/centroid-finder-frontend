@@ -11,7 +11,9 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import { uploadVideo } from '../api/videos.js';
 
-const ALLOWED_EXTENSIONS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm', 'wmv', 'm4v', '3gp']);
+// Must match VIDEO_EXTENSIONS on the server (server/lib/validate.js), or a file passes
+// the check here and is then rejected with a 400.
+const ALLOWED_EXTENSIONS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
 
 function getExtension(filename) {
   const dot = filename.lastIndexOf('.');
@@ -31,12 +33,13 @@ export function VideoUpload({ onUploadSuccess }) {
   const [isDragOver, setIsDragOver] = useState(false);
 
   async function handleFile(file) {
-    if (!file) return;
+    // Ignore a second file while one is uploading (a drop is not blocked by the disabled buttons).
+    if (!file || uploading) return;
     const ext = getExtension(file.name);
     if (!ALLOWED_EXTENSIONS.has(ext)) {
       setError(
         ext
-          ? `".${ext}" is not a supported video format. Use mp4, mov, avi, mkv, webm, wmv, m4v or 3gp.`
+          ? `".${ext}" is not a supported video format. Use mp4, mov, avi, mkv or webm.`
           : 'Could not read the file extension. Choose a video file.'
       );
       return;
