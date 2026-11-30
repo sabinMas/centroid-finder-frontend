@@ -4,7 +4,12 @@
 // validation and the saving all live in src/pages/SettingsPage.jsx, which uses the rules and
 // storage in src/lib/settings.js. The values here are strings (what the person typed), because
 // a half-typed color or an empty number field is not a valid setting yet.
+//
+// THEME TOGGLE: choosing Light, Dark or System changes the app's look at once (a live preview, see
+// src/context/ThemeModeContext.jsx). The Save button on the page is what keeps it for next time.
+import { useEffect } from 'react';
 import { Box, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { useThemeMode } from '../../context/ThemeModeContext.jsx';
 import { MAX_THRESHOLD, THEME_MODES } from '../../lib/settings.js';
 
 const THEME_MODE_LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
@@ -21,6 +26,16 @@ const THEME_MODE_LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
  */
 export function SettingsForm({ values, errors, onChange }) {
   const colorPreview = errors.colorText ? 'transparent' : `#${values.colorText}`;
+
+  // Keep the app's theme in step with the toggle. This also covers "Reset to defaults", which
+  // changes `values.themeMode` from the page without anyone clicking the toggle.
+  const { setMode } = useThemeMode();
+  useEffect(
+    function applyThemeMode() {
+      setMode(values.themeMode);
+    },
+    [values.themeMode, setMode],
+  );
 
   return (
     <Stack spacing={3}>
@@ -91,7 +106,7 @@ export function SettingsForm({ values, errors, onChange }) {
           })}
         </ToggleButtonGroup>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Your choice is saved now and takes effect when the new theme is added.
+          The look changes straight away. Press Save to keep it next time.
         </Typography>
       </Box>
     </Stack>
