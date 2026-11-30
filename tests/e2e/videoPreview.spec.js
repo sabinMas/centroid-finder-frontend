@@ -170,3 +170,24 @@ test('the hex field can be edited by typing, and an incomplete color is restored
   await hexField.blur();
   await expect(hexField).toHaveValue('4F08FF');
 });
+
+// F-B2: URL params restore the color and threshold the user had for a previous job.
+test('valid ?color and ?threshold params pre-fill the controls', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4?color=FF0000&threshold=120');
+
+  const hexField = page.getByLabel(/hex color value/i);
+  await expect(hexField).toHaveValue('FF0000');
+
+  const slider = page.getByRole('slider');
+  await expect(slider).toHaveAttribute('aria-valuenow', '120');
+});
+
+test('invalid URL params fall back to built-in defaults', async ({ page }) => {
+  await page.goto('/preview/salamander1.mp4?color=ZZZZZZ&threshold=banana');
+
+  const hexField = page.getByLabel(/hex color value/i);
+  await expect(hexField).toHaveValue('4F080B');
+
+  const slider = page.getByRole('slider');
+  await expect(slider).toHaveAttribute('aria-valuenow', '60');
+});
