@@ -202,6 +202,8 @@ describe('export file names', () => {
     expect(jobIdFromResultLink('/results/not-a-uuid.csv')).to.equal(null);
     expect(jobIdFromResultLink(`https://elsewhere.example/results/${JOB_ID}.csv`)).to.equal(null);
     expect(jobIdFromResultLink(`/results/${JOB_ID}.txt`)).to.equal(null);
+    // 36 characters from [0-9a-f-] but not shaped like a uuid: the old looser pattern accepted this.
+    expect(jobIdFromResultLink(`/results/${'-'.repeat(36)}.csv`)).to.equal(null);
   });
 
   it('exportFileName builds <video>-<jobId>.<extension> without the video extension', () => {
