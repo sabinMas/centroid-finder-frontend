@@ -19,6 +19,17 @@ import { isValidColorHex, isValidThreshold, loadSettings } from '../lib/settings
 
 const JobStatusPanelWithLoading = withLoading(JobStatusPanel);
 
+/**
+ * Route: `/preview/:filename`
+ *
+ * Shows the video's thumbnail so the user can tune `targetColorHex` and `threshold`
+ * before submitting a backend processing job. Color and threshold can be pre-filled
+ * via `?color=RRGGBB&threshold=N` URL params (validated against saved settings on
+ * invalid input). Polls the job status after submission and stores each started job
+ * in recent-jobs localStorage so the Jobs page can list it.
+ *
+ * @returns {JSX.Element}
+ */
 export function VideoPreview() {
   const { filename } = useParams();
   const navigate = useNavigate();
