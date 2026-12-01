@@ -55,11 +55,16 @@ export function ColorPicker({ valueHex, onChange }) {
           sx={{
             width: 40,
             height: 40,
+            '@media (pointer: coarse)': { width: 44, height: 44 },
             padding: 0,
             border: 'none',
             borderRadius: 1,
             cursor: 'pointer',
             flexShrink: 0,
+            // Suppress the browser's default gray inset border on mobile WebKit.
+            WebkitAppearance: 'none',
+            appearance: 'none',
+            overflow: 'hidden',
           }}
         />
         <TextField

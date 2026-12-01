@@ -61,17 +61,20 @@ function FramePanel({ label, canvasRef, testId, dataLoaded, onClick, clickable }
       <Typography variant="caption" color="text.secondary">
         {label}
       </Typography>
-      <canvas
+      <Box
+        component="canvas"
         ref={canvasRef}
         data-testid={testId}
         data-loaded={dataLoaded ? 'true' : undefined}
         onClick={onClick}
-        style={{
+        sx={{
           width: '100%',
           height: 'auto',
           display: 'block',
-          borderRadius: 8,
-          cursor: clickable ? 'crosshair' : undefined,
+          borderRadius: '8px',
+          cursor: clickable ? 'crosshair' : 'default',
+          border: '1px solid',
+          borderColor: 'divider',
         }}
       />
     </Box>
