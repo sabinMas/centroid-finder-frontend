@@ -76,8 +76,16 @@ async function signIn(page) {
   await page.getByLabel('Email').fill(TEST_EMAIL);
   await page.getByLabel('Password').fill('correct-horse');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  // Wait for the nav to show the email, confirming the session is established.
-  await expect(page.getByRole('navigation', { name: 'Help and account' }).getByText(TEST_EMAIL)).toBeVisible();
+  // On desktop the email appears in the Help-and-account nav bar.
+  // On mobile that bar is hidden; open the drawer to confirm the session instead.
+  const isMobile = (page.viewportSize()?.width ?? 1280) < 600;
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(page.getByRole('navigation', { name: 'Menu' }).getByText(TEST_EMAIL)).toBeVisible();
+    await page.getByRole('button', { name: 'Close menu' }).click();
+  } else {
+    await expect(page.getByRole('navigation', { name: 'Help and account' }).getByText(TEST_EMAIL)).toBeVisible();
+  }
 }
 
 // ── Guest view (normal server, no Supabase) ───────────────────────────────────
@@ -118,6 +126,13 @@ test.describe('signed in', function () {
   let appServer;
 
   test.beforeAll(async function startConfiguredServer() {
+    // When two Playwright projects run this spec in parallel (Desktop + Mobile), the second one
+    // to reach beforeAll finds the server already up. Reuse it instead of fighting over the port.
+    try {
+      const probe = await fetch(CONFIGURED_APP_URL);
+      if (probe.ok) { appServer = null; return; }
+    } catch { /* not running yet — fall through to spawn */ }
+
     const viteBin = path.resolve('node_modules/vite/bin/vite.js');
     appServer = spawn(process.execPath, [viteBin, '--port', '5182', '--strictPort', '--bypass-lock'], {
       env: { ...process.env, VITE_SUPABASE_URL: SUPABASE_URL, VITE_SUPABASE_ANON_KEY: 'test-anon-key' },

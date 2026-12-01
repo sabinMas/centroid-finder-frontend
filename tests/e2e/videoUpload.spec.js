@@ -33,7 +33,8 @@ test('uploads a video and shows it in the refreshed list with an Open action', a
   await expect(page.getByText(/uploaded and ready/i)).toBeVisible();
   // The list item text is exactly 'uploaded.mp4'; the alert text is longer, so exact: true disambiguates.
   await expect(page.getByText('uploaded.mp4', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /open/i })).toBeVisible();
+  // Scope to the success alert so the mobile "Open menu" hamburger button is not matched.
+  await expect(page.getByRole('alert').getByRole('button', { name: /open/i })).toBeVisible();
 });
 
 test('shows the server error message when the upload is rejected with 400', async ({ page }) => {
