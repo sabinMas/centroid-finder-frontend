@@ -1,6 +1,8 @@
 // Local-storage backed history for the "recent jobs" feature. Self-contained, with no
 // backend involvement, so the list survives page reloads without a server round trip.
 
+import { isValidThreshold } from './settings.js';
+
 const STORAGE_KEY = 'centroidFinder.recentJobs';
 const MAX_RECENT_JOBS = 10;
 
@@ -23,11 +25,12 @@ function isRecentJob(entry) {
     typeof entry === 'object' &&
     typeof entry.filename === 'string' &&
     typeof entry.jobId === 'string' &&
+    entry.jobId !== '' &&
     typeof entry.targetColorHex === 'string' &&
     HEX_COLOR_PATTERN.test(entry.targetColorHex) &&
-    typeof entry.threshold === 'number' &&
-    Number.isFinite(entry.threshold) &&
-    typeof entry.startedAt === 'string'
+    isValidThreshold(entry.threshold) &&
+    typeof entry.startedAt === 'string' &&
+    !Number.isNaN(Date.parse(entry.startedAt))
   );
 }
 

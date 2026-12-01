@@ -82,6 +82,26 @@ describe('recentJobs', () => {
       expect(loadRecentJobs()).to.deep.equal(jobs);
     });
 
+    // The threshold becomes a ?threshold= link parameter, and the date is shown to the user.
+    it('drops entries with an out-of-range threshold, an empty jobId or an unreadable date', () => {
+      const broken = [
+        { ...makeJob(1), threshold: -1 },
+        { ...makeJob(1), threshold: 442 },
+        { ...makeJob(1), threshold: 60.5 },
+        { ...makeJob(1), jobId: '' },
+        { ...makeJob(1), startedAt: 'not a date' },
+        { ...makeJob(1), startedAt: '' },
+      ];
+      storage.setItem(STORAGE_KEY, JSON.stringify(broken));
+      expect(loadRecentJobs()).to.deep.equal([]);
+    });
+
+    it('keeps entries at the threshold limits', () => {
+      const jobs = [{ ...makeJob(1), threshold: 0 }, { ...makeJob(2), threshold: 441 }];
+      storage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+      expect(loadRecentJobs()).to.deep.equal(jobs);
+    });
+
     it('drops entries with a missing or wrongly typed field', () => {
       const broken = [
         null,
