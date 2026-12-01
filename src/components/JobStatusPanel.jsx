@@ -26,7 +26,7 @@ export function JobStatusPanel({ status, result, error }) {
   }
 
   if (status === 'error') {
-    return <Alert severity="error">{error}</Alert>;
+    return <Alert severity="error">{error || "The job failed, but the server did not say why."}</Alert>;
   }
 
   if (!isSafeResultLink(result)) {
