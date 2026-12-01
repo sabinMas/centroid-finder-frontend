@@ -47,7 +47,7 @@ const SECTIONS = [
   {
     heading: 'Processing and the results file',
     paragraphs: [
-      'When the preview looks right, press Process Video with These Settings. The server then goes ' +
+      'When the preview looks right, press Process Video. The server then goes ' +
         'through the whole video, which can take a while, and this page shows the progress. When it is ' +
         'done you can download a CSV file. Each row is "timestamp,x,y": the time in seconds, then the ' +
         'position in pixels. A row of "-1,-1" means the color was not found at that moment.',
@@ -86,30 +86,33 @@ const SECTIONS = [
 export function HelpPage() {
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Help
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        A short guide to tracking a colored object in a video. You can change where the preview starts
-        on the <Link component={RouterLink} to="/settings">settings page</Link>.
-      </Typography>
+      {/* The text column is capped at about 68 characters: lines much longer than that are hard to read. */}
+      <Box sx={{ maxWidth: '68ch' }}>
+        <Typography variant="h4" component="h1" gutterBottom>
+          Help
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
+          A short guide to tracking a colored object in a video. You can change where the preview starts
+          on the <Link component={RouterLink} to="/settings">settings page</Link>.
+        </Typography>
 
-      {SECTIONS.map(function renderSection(section) {
-        return (
-          <Box component="section" key={section.heading} sx={{ mb: 3 }}>
-            <Typography variant="h6" component="h2" gutterBottom>
-              {section.heading}
-            </Typography>
-            {section.paragraphs.map(function renderParagraph(paragraph) {
-              return (
-                <Typography key={paragraph} sx={{ mb: 1 }}>
-                  {paragraph}
-                </Typography>
-              );
-            })}
-          </Box>
-        );
-      })}
+        {SECTIONS.map(function renderSection(section) {
+          return (
+            <Box component="section" key={section.heading} sx={{ mb: 3 }}>
+              <Typography variant="h6" component="h2" gutterBottom>
+                {section.heading}
+              </Typography>
+              {section.paragraphs.map(function renderParagraph(paragraph) {
+                return (
+                  <Typography key={paragraph} sx={{ mb: 1 }}>
+                    {paragraph}
+                  </Typography>
+                );
+              })}
+            </Box>
+          );
+        })}
+      </Box>
     </Container>
   );
 }

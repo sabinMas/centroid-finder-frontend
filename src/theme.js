@@ -80,6 +80,18 @@ export const DESIGN_TOKENS = {
 const CORNER_RADIUS = 12;
 
 /**
+ * Media queries used for the phone layout.
+ *   TOUCH   true on a device whose main pointer is a finger: controls get bigger touch targets
+ *           there (at least 44 px, Apple's and WCAG's minimum) and stay compact for a mouse.
+ *   PHONE   a screen narrower than MUI's `sm` breakpoint (600 px): headings get a smaller size.
+ */
+const TOUCH = '@media (pointer: coarse)';
+const PHONE = '@media (max-width: 599.95px)';
+
+/** The minimum size of anything you tap, in pixels. */
+const TOUCH_TARGET = 44;
+
+/**
  * Soft, layered shadows in place of MUI's default heavy ones. Index 0 is "none"; the app uses
  * hairline borders for most separation, so shadows only appear on floating things (menus,
  * dialogs, the slider thumb).
@@ -123,11 +135,11 @@ export function createAppTheme(mode) {
     typography: {
       fontFamily: FONT_FAMILY,
       fontSize: 15,
-      h1: { fontSize: '3rem', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.08 },
-      h2: { fontSize: '2.25rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.12 },
-      h3: { fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15 },
-      h4: { fontSize: '2rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15 },
-      h5: { fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2 },
+      h1: { fontSize: '3rem', fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1.08, [PHONE]: { fontSize: '2.25rem' } },
+      h2: { fontSize: '2.25rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.12, [PHONE]: { fontSize: '1.875rem' } },
+      h3: { fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, [PHONE]: { fontSize: '1.5rem' } },
+      h4: { fontSize: '2rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.15, [PHONE]: { fontSize: '1.75rem' } },
+      h5: { fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2, [PHONE]: { fontSize: '1.375rem' } },
       h6: { fontSize: '1.125rem', fontWeight: 600, letterSpacing: '-0.015em', lineHeight: 1.3 },
       subtitle1: { fontSize: '1.0625rem', letterSpacing: '-0.01em', lineHeight: 1.4 },
       body1: { fontSize: '1rem', letterSpacing: '-0.01em', lineHeight: 1.5 },
@@ -146,6 +158,12 @@ export function createAppTheme(mode) {
             WebkitFontSmoothing: 'antialiased',
             MozOsxFontSmoothing: 'grayscale',
             textRendering: 'optimizeLegibility',
+            // On a phone with a notch, in landscape, keep content out from under it
+            // (needs viewport-fit=cover in index.html).
+            paddingLeft: 'env(safe-area-inset-left)',
+            paddingRight: 'env(safe-area-inset-right)',
+            // Stop mobile browsers from enlarging text on their own when the phone is rotated.
+            WebkitTextSizeAdjust: '100%',
           },
           // One consistent keyboard-focus ring, in the accent color, for everything.
           '*:focus-visible': {
@@ -169,6 +187,7 @@ export function createAppTheme(mode) {
             color: colors.text,
             backgroundImage: 'none',
             boxShadow: 'none',
+            paddingTop: 'env(safe-area-inset-top)',
           },
         },
       },
@@ -192,6 +211,8 @@ export function createAppTheme(mode) {
             fontWeight: 500,
             textTransform: 'none',
             transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease',
+            // Fingers need bigger targets than a mouse pointer does.
+            [TOUCH]: { minHeight: TOUCH_TARGET },
           },
           sizeSmall: { padding: '4px 14px', fontSize: '0.875rem' },
           sizeLarge: { padding: '11px 28px', fontSize: '1rem' },
@@ -235,6 +256,7 @@ export function createAppTheme(mode) {
             minHeight: 44,
             minWidth: 0, // MUI's default of 90px makes short labels like "Jobs" look unevenly spaced
             padding: '8px 16px',
+            [TOUCH]: { minHeight: 48 },
             textTransform: 'none',
             fontWeight: 500,
             color: colors.textSecondary,
@@ -248,6 +270,7 @@ export function createAppTheme(mode) {
           root: {
             borderRadius: 10,
             backgroundColor: colors.surface,
+            [TOUCH]: { minHeight: TOUCH_TARGET + 4 },
             '& .MuiOutlinedInput-notchedOutline': { borderColor: colors.hairline },
             '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: alpha(colors.text, 0.3) },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: colors.accent, borderWidth: 2 },
@@ -262,17 +285,24 @@ export function createAppTheme(mode) {
       },
 
       MuiCard: { styleOverrides: { root: { borderRadius: CORNER_RADIUS + 4 } } },
-      MuiListItemButton: { styleOverrides: { root: { borderRadius: 10 } } },
+      MuiListItemButton: { styleOverrides: { root: { borderRadius: 10, [TOUCH]: { minHeight: 48 } } } },
+
+      MuiIconButton: {
+        styleOverrides: {
+          root: { [TOUCH]: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } },
+        },
+      },
 
       // A slider like iOS: a thin track and a white round thumb with a soft shadow.
       MuiSlider: {
         styleOverrides: {
-          root: { height: 4, padding: '15px 0' },
+          root: { height: 4, padding: '15px 0', [TOUCH]: { padding: '20px 0' } },
           rail: { opacity: 1, backgroundColor: alpha(colors.text, 0.16) },
           track: { border: 'none' },
           thumb: {
             width: 24,
             height: 24,
+            [TOUCH]: { width: 28, height: 28 },
             backgroundColor: '#ffffff',
             border: `0.5px solid ${alpha('#000000', 0.04)}`,
             boxShadow: `0 3px 8px ${alpha('#000000', 0.15)}, 0 1px 1px ${alpha('#000000', 0.16)}`,
@@ -299,6 +329,7 @@ export function createAppTheme(mode) {
             textTransform: 'none',
             fontWeight: 500,
             padding: '5px 16px',
+            [TOUCH]: { minHeight: TOUCH_TARGET },
             color: colors.textSecondary,
             '&.Mui-selected': {
               color: colors.text,
@@ -320,7 +351,7 @@ export function createAppTheme(mode) {
           },
         },
       },
-      MuiMenuItem: { styleOverrides: { root: { borderRadius: 8, margin: '0 6px', minHeight: 36 } } },
+      MuiMenuItem: { styleOverrides: { root: { borderRadius: 8, margin: '0 6px', minHeight: 36, [TOUCH]: { minHeight: TOUCH_TARGET } } } },
 
       MuiLinearProgress: { styleOverrides: { root: { height: 4, borderRadius: 4 } } },
       MuiDivider: { styleOverrides: { root: { borderColor: colors.hairline } } },
