@@ -96,7 +96,7 @@ export function VideoChooser() {
 
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Typography variant="h4" gutterBottom>
+      <Typography variant="h4" component="h1" gutterBottom>
         Choose a Video
       </Typography>
 

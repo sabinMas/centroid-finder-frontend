@@ -3,8 +3,8 @@
 // (computed in the browser by lib/centroid), then starts a backend processing job
 // (api/process.js) and watches its status.
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Alert, Box, Button, Container, Link, Paper, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getThumbnailUrl } from '../api/thumbnail.js';
 import { startProcessingJob } from '../api/process.js';
@@ -74,10 +74,10 @@ export function VideoPreview() {
       <Button startIcon={<ArrowBackIcon />} onClick={handleBackClick} sx={{ mb: 2 }}>
         Back to Videos
       </Button>
-      <Typography variant="h4" gutterBottom>
+      <Typography variant="h4" component="h1" gutterBottom>
         {filename}
       </Typography>
-      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 1 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'center' } }}>
           <ColorPicker valueHex={targetColorHex} onChange={setTargetColorHex} />
           <Box sx={{ flex: 1, minWidth: 200 }}>
@@ -89,10 +89,14 @@ export function VideoPreview() {
             onClick={handleProcessClick}
             disabled={isSubmittingJob || isJobActive}
           >
-            Process Video with These Settings
+            Process Video
           </Button>
         </Stack>
       </Paper>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>
+        Click the left frame to pick a color. Not sure what these settings do?{' '}
+        <Link component={RouterLink} to="/help" variant="caption">See Help</Link>
+      </Typography>
       <ThumbnailCanvas
         thumbnailUrl={getThumbnailUrl(filename)}
         targetColorHex={targetColorHex}

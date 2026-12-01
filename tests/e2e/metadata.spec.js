@@ -42,7 +42,8 @@ test('shows all metadata fields for a video with full data', async ({ page }) =>
   await expect(page.getByText('h264')).toBeVisible();
   await expect(page.getByText(/4200 kbps/)).toBeVisible();
   await expect(page.getByText('52.0 MB')).toBeVisible();
-  await expect(page.getByText('2024-03-15T10:30:00Z')).toBeVisible();
+  const expectedDate = await page.evaluate(() => new Date('2024-03-15T10:30:00Z').toLocaleString());
+  await expect(page.getByText(expectedDate)).toBeVisible();
   await expect(page.getByText(/44\.500000.*-123\.300000/)).toBeVisible();
   await expect(page.getByRole('link', { name: /open in map/i })).toBeVisible();
 });

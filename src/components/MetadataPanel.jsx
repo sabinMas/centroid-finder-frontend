@@ -15,6 +15,12 @@ function formatSize(bytes) {
   return `${bytes} B`;
 }
 
+function formatCreatedAt(dateString) {
+  if (!dateString) return 'Unknown';
+  const d = new Date(dateString);
+  return Number.isNaN(d.getTime()) ? 'Unknown' : d.toLocaleString();
+}
+
 function formatBitRate(bitsPerSecond) {
   if (bitsPerSecond == null) return 'Unknown';
   return `${Math.round(bitsPerSecond / 1000)} kbps`;
@@ -85,7 +91,7 @@ export function MetadataPanel({ meta }) {
       </MetaRow>
       <Divider />
       <MetaRow label="Created">
-        <Typography>{meta.createdAt ?? 'Unknown'}</Typography>
+        <Typography>{formatCreatedAt(meta.createdAt)}</Typography>
       </MetaRow>
       <Divider />
       <MetaRow label="Location">
