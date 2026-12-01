@@ -11,6 +11,12 @@ import MovieIcon from '@mui/icons-material/Movie';
 import { getVideos, getVideoMetadata } from '../api/videos.js';
 import { MetadataPanel } from '../components/MetadataPanel.jsx';
 
+/**
+ * Route handler for `/metadata` and `/metadata/:filename`.
+ * With a filename param it renders the detail view; without one it lists all videos.
+ *
+ * @returns {JSX.Element}
+ */
 export function MetadataPage() {
   const { filename } = useParams();
   if (filename) {
@@ -19,6 +25,11 @@ export function MetadataPage() {
   return <VideoList />;
 }
 
+/**
+ * Lists every uploaded video as a link to its metadata detail page.
+ *
+ * @returns {JSX.Element}
+ */
 function VideoList() {
   const [videos, setVideos] = useState(null);
   const [fetchError, setFetchError] = useState(null);
@@ -76,6 +87,12 @@ function VideoList() {
   );
 }
 
+/**
+ * Fetches and displays all metadata fields for one video.
+ *
+ * @param {{ filename: string }} props
+ * @returns {JSX.Element}
+ */
 function MetadataDetail({ filename }) {
   const [meta, setMeta] = useState(null);
   const [fetchError, setFetchError] = useState(null);
