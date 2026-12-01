@@ -1,7 +1,12 @@
 // Checks the CSV link the server returns for a finished job before it goes into an href.
 // The only valid shape is the one the backend produces: /results/<job uuid>.csv.
 
-const RESULT_LINK_PATTERN = /^\/results\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.csv$/i;
+/**
+ * Matches "/results/<job uuid>.csv" exactly. Capture group 1 is the job uuid. The export code
+ * reuses this so the two places that read a result link cannot disagree.
+ */
+export const RESULT_LINK_PATTERN =
+  /^\/results\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.csv$/i;
 
 /**
  * Says whether a result link is safe to use as a download href. A value such as

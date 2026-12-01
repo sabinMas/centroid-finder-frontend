@@ -1,7 +1,7 @@
 // Names for the files the export menu downloads, and the job id taken from a results link.
 // Pure functions, unit tested in plain Node.
 
-const RESULT_LINK_ID_PATTERN = /^\/results\/([0-9a-f-]{36})\.csv$/i;
+import { RESULT_LINK_PATTERN } from '../resultLink.js';
 
 /**
  * Pulls the job id out of a results link such as "/results/<uuid>.csv".
@@ -10,7 +10,7 @@ const RESULT_LINK_ID_PATTERN = /^\/results\/([0-9a-f-]{36})\.csv$/i;
  * @returns {string | null} the uuid, or null when the link is not in that form
  */
 export function jobIdFromResultLink(resultLink) {
-  const match = RESULT_LINK_ID_PATTERN.exec(resultLink);
+  const match = RESULT_LINK_PATTERN.exec(resultLink);
   return match ? match[1] : null;
 }
 
