@@ -1,11 +1,10 @@
 // Top navigation bar. On a wide screen: three tabs for the tools (Track color, Metadata, Jobs) on
-// the left and Help, Settings and Sign in on the right. On a phone-sized screen (narrower than
+// the left and Help and Settings on the right. On a phone-sized screen (narrower than
 // the `md` breakpoint, 900 px) those collapse into a menu button that opens a drawer with the
 // same destinations, so nothing is squeezed or wraps onto a second line.
 //
 // The current tab is highlighted from the URL, so the bar needs no state of its own, apart from
-// whether the phone menu is open. When someone is signed in (see src/context/AuthContext.jsx) the
-// "Sign in" link is replaced by their email and a Sign out button, in both layouts.
+// whether the phone menu is open. There is no sign-in: jobs belong to the browser (a cookie).
 //
 // WHERE THIS FITS: src/App.jsx renders this above every page, outside the error boundary. The
 // look (blurred sticky bar, the 44 px touch targets on phones) comes from src/theme.js.
@@ -28,7 +27,6 @@ import {
 import CloseIcon from '@mui/icons-material/Close';
 import MenuIcon from '@mui/icons-material/Menu';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
 
 /** Tabs for the tools. `match` says which URLs keep the tab highlighted. */
 const TOOL_TABS = [
@@ -37,14 +35,11 @@ const TOOL_TABS = [
   { label: 'Jobs', to: '/jobs', match: /^\/jobs(\/|$)/ },
 ];
 
-/** Links on the right-hand side of the bar that are always shown. */
+/** Links on the right-hand side of the bar. */
 const UTILITY_LINKS = [
   { label: 'Help', to: '/help' },
   { label: 'Settings', to: '/settings' },
 ];
-
-/** The link shown in place of the account details while nobody is signed in. */
-const SIGN_IN_LINK = { label: 'Sign in', to: '/sign-in' };
 
 /** Shown on wide screens only (md and up); phones get the menu button instead. */
 const WIDE_ONLY = { xs: 'none', md: 'flex' };
@@ -53,7 +48,7 @@ const WIDE_ONLY = { xs: 'none', md: 'flex' };
  * Finds which tool tab matches the current URL.
  *
  * @param {string} pathname - the current location's pathname
- * @returns {string | false} the tab's `to` value, or false (no tab highlighted) on Help, Settings and Sign in
+ * @returns {string | false} the tab's `to` value, or false (no tab highlighted) on Help and Settings
  */
 function getActiveTab(pathname) {
   const active = TOOL_TABS.find(function matchesPath(tab) {
@@ -69,26 +64,11 @@ function getActiveTab(pathname) {
  */
 export function AppNav() {
   const { pathname } = useLocation();
-  const { user, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-
-  // A failed sign-out is only logged: the nav has no room for an error, and the Sign in page
-  // shows the message if the person tries again from there.
-  async function handleSignOutClick() {
-    setMenuOpen(false);
-    try {
-      await signOut();
-    } catch (error) {
-      console.error('Sign out failed:', error);
-    }
-  }
 
   function closeMenu() {
     setMenuOpen(false);
   }
-
-  // Help and Settings always, then the Sign in link (guests) or the account details (signed in).
-  const links = user ? UTILITY_LINKS : [...UTILITY_LINKS, SIGN_IN_LINK];
 
   return (
     <AppBar position="static" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
@@ -103,8 +83,8 @@ export function AppNav() {
             return <Tab key={tab.to} label={tab.label} value={tab.to} component={Link} to={tab.to} />;
           })}
         </Tabs>
-        <Box component="nav" aria-label="Help and account" sx={{ display: WIDE_ONLY, alignItems: 'center', gap: 0.5 }}>
-          {links.map(function renderLink(link) {
+        <Box component="nav" aria-label="Help and settings" sx={{ display: WIDE_ONLY, alignItems: 'center', gap: 0.5 }}>
+          {UTILITY_LINKS.map(function renderLink(link) {
             return (
               <Button
                 key={link.to}
@@ -118,21 +98,6 @@ export function AppNav() {
               </Button>
             );
           })}
-          {user && (
-            <>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                title={user.email}
-                sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', px: 1 }}
-              >
-                {user.email}
-              </Typography>
-              <Button color="inherit" onClick={handleSignOutClick}>
-                Sign out
-              </Button>
-            </>
-          )}
         </Box>
 
         {/* Phones: one menu button. It is hidden from md up, so there is only ever one way in. */}
@@ -176,7 +141,7 @@ export function AppNav() {
           </List>
           <Divider />
           <List sx={{ px: 1 }}>
-            {links.map(function renderLinkItem(link) {
+            {UTILITY_LINKS.map(function renderLinkItem(link) {
               return (
                 <ListItemButton
                   key={link.to}
@@ -190,19 +155,6 @@ export function AppNav() {
               );
             })}
           </List>
-          {user && (
-            <>
-              <Divider />
-              <Box sx={{ px: 2, py: 1.5 }}>
-                <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere', mb: 1 }}>
-                  {user.email}
-                </Typography>
-                <Button variant="outlined" fullWidth onClick={handleSignOutClick}>
-                  Sign out
-                </Button>
-              </Box>
-            </>
-          )}
         </Box>
       </Drawer>
     </AppBar>
