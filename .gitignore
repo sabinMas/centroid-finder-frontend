@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Local environment files (keep the example)
+.env
+.env.*
+!.env.example
+
 # Playwright
 /test-results/
 /playwright-report/
