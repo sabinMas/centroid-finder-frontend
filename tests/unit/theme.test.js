@@ -90,6 +90,47 @@ describe('theme', () => {
   });
 
   describe('createAppTheme', () => {
+    // Touch devices (a finger as the main pointer) get 44 px targets; a mouse keeps the compact size.
+    // Each rule must sit INSIDE a component's `root` style: placed next to it, MUI never applies it.
+    const COARSE = '@media (pointer: coarse)';
+
+    it('gives buttons, icon buttons, menu items, inputs and toggles a 44 px minimum on touch screens', () => {
+      const { components } = createAppTheme('light');
+      expect(components.MuiButton.styleOverrides.root[COARSE].minHeight).to.equal(44);
+      expect(components.MuiIconButton.styleOverrides.root[COARSE].minHeight).to.equal(44);
+      expect(components.MuiIconButton.styleOverrides.root[COARSE].minWidth).to.equal(44);
+      expect(components.MuiMenuItem.styleOverrides.root[COARSE].minHeight).to.equal(44);
+      expect(components.MuiToggleButton.styleOverrides.root[COARSE].minHeight).to.equal(44);
+      expect(components.MuiOutlinedInput.styleOverrides.root[COARSE].minHeight).to.be.at.least(44);
+    });
+
+    it('gives tabs and list rows 48 px on touch screens', () => {
+      const { components } = createAppTheme('light');
+      expect(components.MuiTab.styleOverrides.root[COARSE].minHeight).to.equal(48);
+      expect(components.MuiListItemButton.styleOverrides.root[COARSE].minHeight).to.equal(48);
+    });
+
+    it('makes the slider thumb larger on touch screens', () => {
+      const { thumb, root } = createAppTheme('light').components.MuiSlider.styleOverrides;
+      expect(thumb[COARSE].width).to.be.greaterThan(thumb.width);
+      expect(root[COARSE].padding).to.not.equal(root.padding);
+    });
+
+    it('uses smaller headings on a phone-sized screen', () => {
+      const { typography } = createAppTheme('light');
+      const phone = '@media (max-width: 599.95px)';
+      for (const heading of ['h1', 'h2', 'h3', 'h4', 'h5']) {
+        const wide = parseFloat(typography[heading].fontSize);
+        const narrow = parseFloat(typography[heading][phone].fontSize);
+        expect(narrow, heading).to.be.lessThan(wide);
+      }
+    });
+
+    it('keeps the top bar clear of a notch', () => {
+      const bar = createAppTheme('light').components.MuiAppBar.styleOverrides.root;
+      expect(bar.paddingTop).to.include('safe-area-inset-top');
+    });
+
     it('builds a light theme with the light canvas and surface', () => {
       const theme = createAppTheme('light');
       expect(theme.palette.mode).to.equal('light');
