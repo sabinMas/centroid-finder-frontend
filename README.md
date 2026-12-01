@@ -1,78 +1,127 @@
 # centroid-finder-frontend
 
-React frontend for the [centroid-finder](https://github.com/onjamm/centroid-finder) salamander-tracking backend. Lets a user pick a video, live-tune a target color/threshold against a binarized preview with a centroid dot, submit it for processing, and track the resulting job.
+A web app that tracks a colored object through a video. Pick a video (or upload your own), click the object to choose its color, tune a threshold while watching a live black-and-white preview, then send it off for processing. You get back the object's position over time as a CSV you can export in several formats.
 
-See [TASKS.md](TASKS.md) for the project plan, file ownership between contributors, and the frozen contracts both halves of the app build against.
+It was built to follow a salamander through lab footage, but it works for anything that stands out by color.
 
-## Setup
+This is the UI half of the project. The video processing happens in the [centroid-finder backend](https://github.com/onjamm/centroid-finder), which this app talks to over HTTP.
 
-### 1. Backend
+## What you can do
 
-The frontend talks to the backend ([centroid-finder/server](https://github.com/onjamm/centroid-finder/tree/server/server)) on `localhost:3000`. It needs Node, Java 21+, Maven and [ffmpeg](https://ffmpeg.org/) on your `PATH` (ffmpeg generates thumbnails; on Windows, `winget install Gyan.FFmpeg`).
+- **Choose or upload a video.** Pick from the videos on the server, or upload your own (on a phone you can record one).
+- **Pick the target color from the frame.** Click the object in the first frame, or type a hex value. No popup covers the picture.
+- **Tune the threshold live.** The preview turns every pixel within the threshold distance of your color white and marks the centroid of the largest white group with a red dot. It updates as you drag the slider.
+- **Process the video.** The backend samples a frame every 0.5 seconds and writes one `time,x,y` row per frame (`-1,-1` when nothing matched). The app polls the job until it finishes.
+- **Export the result.** CSV, JSON, TSV, or a PNG of the trajectory.
+- **See video metadata**, including the location tag if the file has one, with a link to a map.
+- **Sign in (optional).** With Supabase configured you can sign in and see your saved jobs on the Jobs page. Without it, everything still works as a guest.
+- **Light, dark or system theme**, and a mobile-first layout.
 
-```bash
-# in the centroid-finder repo
-cp .env.example .env          # points VIDEOS_DIR at processor/sampleInput
+## How it works
 
-# build the Java video processor (produces processor/target/videoprocessor.jar)
-cd processor
-mvn -DskipTests package
-cd ..
-
-# start the API server
-cd server
-npm install
-node index.js                 # "Server running on port 3000"
+```
+Browser (React + Vite)                         Backend (Express + Java)
+┌──────────────────────────────┐   /api, /thumbnail,   ┌────────────────────────────┐
+│ pick color + threshold       │   /process, /results  │ ffmpeg makes the thumbnail │
+│ live preview: JS port of the │ ────────────────────► │ Java processor samples the │
+│ binarize + largest-group     │                       │ video and writes the CSV   │
+│ pipeline, runs in the page   │ ◄──────────────────── │ job status is polled       │
+└──────────────────────────────┘                       └────────────────────────────┘
 ```
 
-Videos are served from `processor/sampleInput/`. `ball.mp4` is included. To try real footage, drop the sample salamander video from the assignment (`ensantina.mp4`) into that folder. It's git-ignored, so it won't be committed.
+The preview is fast because the frontend carries its own JavaScript port of the Java pipeline (`src/lib/centroid/`). Unit tests check that the two agree. The heavy work, decoding every sampled frame of the whole video, stays in the Java processor.
 
-### 2. Frontend
+In development, Vite proxies `/api`, `/thumbnail`, `/process` and `/results` to the backend on `localhost:3000`, so there is no CORS setup.
+
+## Run it
+
+You need Node 22 or newer for the frontend. The backend also needs Java 21+, Maven and [ffmpeg](https://ffmpeg.org/) on your `PATH` (on Windows: `winget install Gyan.FFmpeg`).
+
+### 1. Start the backend
 
 ```bash
+git clone https://github.com/onjamm/centroid-finder.git
+cd centroid-finder
+cp .env.example .env                 # defaults work as-is
+
+cd processor
+mvn -DskipTests package              # builds processor/target/videoprocessor.jar
+cd ../server
+npm install
+node index.js                        # "Server running on port 3000"
+```
+
+Videos are read from `processor/sampleInput/`. `ball.mp4` is included. Videos you upload from the app land in the same folder.
+
+### 2. Start the frontend
+
+```bash
+git clone https://github.com/sabinMas/centroid-finder-frontend.git
+cd centroid-finder-frontend
 npm install
 npm run dev
 ```
 
-The app runs at http://localhost:5180 and reaches the backend through a Vite dev proxy (see `vite.config.js`). If the backend isn't running, the Video Chooser falls back to the mock data in `src/mock/`.
+Open http://localhost:5180.
+
+### 3. Optional: turn on sign-in
+
+Copy `.env.example` to `.env.local` and fill in your Supabase project URL and **anon** key (Supabase dashboard, Settings, API). Leave them empty to run as a guest. Never put the service-role key in a `VITE_` variable, because those are bundled into public JavaScript. The service-role key belongs only in the backend's `.env`.
 
 ## Scripts
 
-- `npm run dev` - start the Vite dev server
-- `npm run build` - production build
-- `npm test` - run unit tests (Mocha + Chai) against `src/lib/centroid/*`
-- `npm run test:e2e` - run end-to-end tests (Playwright) against the running app
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server on port 5180 |
+| `npm run build` | Production build into `dist/` |
+| `npm run lint` | Lint with oxlint |
+| `npm test` | Unit tests (Mocha + Chai): the centroid pipeline, API helpers, export formats, settings, theme contrast and more |
+| `npm run test:e2e` | End-to-end tests (Playwright) on desktop and mobile viewports. The tests mock the backend, so it does not need to be running. |
+
+CI runs lint, unit tests and the build on every pull request.
 
 ## Project structure
 
 ```
 src/
-  api/          fetch wrappers for the backend's 4 endpoints
-  lib/centroid/ pure-JS reimplementation of the Java image-processing pipeline
-  mock/         placeholder data standing in for the backend
-  components/   reusable UI pieces, including the required HOC (hoc/withLoading.jsx)
-  pages/        route-level pages (VideoChooser, VideoPreview)
+  api/          fetch wrappers for the backend (videos, upload, thumbnail, process, jobs, metadata)
+  lib/          centroid/ (the JS pipeline port), export/ (CSV, JSON, TSV, PNG), auth, settings, recent jobs
+  hooks/        thumbnail loading, live preview, job polling
+  components/   reusable pieces: color picker, threshold slider, upload, export menu, jobs table, nav
+  pages/        videos, preview, metadata, jobs, settings, help, sign-in
+  context/      auth and theme providers
+  theme.js      design tokens and the light and dark themes
 tests/
-  unit/         Mocha + Chai tests for src/lib/centroid
-  e2e/          Playwright tests for the running app
+  unit/         Mocha + Chai
+  e2e/          Playwright
+docs/
+  CODE-MAP.md   where everything lives across both repos
+  screenshots/  images used below
+  planning/     older planning notes
 ```
+
+For a longer tour of both repos see [docs/CODE-MAP.md](docs/CODE-MAP.md). The task plan and ownership rules are in [TASKS.md](TASKS.md).
 
 ## Screenshots
 
-All screenshots were captured against the live backend running the sample salamander video (`ensantina.mp4`), with target color `#4F080B` and threshold `60`.
-
-**Video Chooser** (`/videos`): lists videos from `GET /api/videos`. Below them is the Recent Jobs history, our unique feature, which is saved in `localStorage`.
+**Video Chooser** (`/videos`) lists the videos and keeps a Recent Jobs history in `localStorage`. Recent jobs reopen with their saved color and threshold.
 
 ![Video Chooser](docs/screenshots/video-chooser.png)
 
-**Video Preview** (`/preview/:filename`): the first frame comes from `GET /thumbnail/:filename`. Next to it is a binarized version that updates live as the color picker and threshold slider change, with a red dot at the centroid of the largest connected group (computed in `src/lib/centroid`, a JavaScript port of the Java pipeline).
+**Video Preview** (`/preview/:filename`) shows the first frame next to the live black-and-white version, with the centroid dot.
 
 ![Video Preview](docs/screenshots/video-preview.png)
 
-**Processing**: "Process Video with These Settings" sends `POST /process/:filename?targetColor=&threshold=`, then polls `GET /process/:jobId/status` every 2 seconds while the Java processor runs.
+**Processing** sends `POST /process/:filename?targetColor=&threshold=` and then polls the job status.
 
 ![Video Preview while processing](docs/screenshots/video-preview-processing.png)
 
-**Job complete**: once the job finishes, a link to the resulting CSV appears (one `time,x,y` row per sampled frame, `-1,-1` when no salamander is found).
+**Job complete** shows the result link and the export menu.
 
 ![Video Preview with a finished job](docs/screenshots/video-preview-process-result.png)
+
+## Built by
+
+Mason built the frontend foundation, API layer, theme, navigation, sign-in, settings, export formats and the CI. Drew built the pages for upload, the jobs table, metadata and the color-from-frame picker, and the server routes behind them. The Java processor and the Express server live in the [backend repo](https://github.com/onjamm/centroid-finder).
+
+Parts of the code and this README were written with Claude Code and reviewed by the team.
