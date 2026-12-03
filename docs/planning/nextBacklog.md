@@ -2,7 +2,7 @@
 
 Written 2026-12-03 from the plans in this folder. This is the work queue for the `next` branch: everything after Wave 6. Same file in both repos; change both together. How branches, flags and releases work: [`../BRANCHING.md`](../BRANCHING.md).
 
-**Nothing here is assigned yet.** At each phase kickoff, Mason and Drew pick owners, fill the Owner column, and agree any shared format first. Each task is one branch from `next`, one PR into `next`, with the PR title shown (category first). B = backend repo, F = frontend repo, B+F = a matching PR in each (backend merges first), M = manual, no code.
+**Owners are assigned in [`TASKS-next.md`](../../TASKS-next.md)** at the repo root (Mason, Drew, or the moderator list). The Owner columns below are left blank so the two files can't disagree; `TASKS-next.md` wins. Each task is one branch from `next`, one PR into `next`, with the PR title shown (category first). B = backend repo, F = frontend repo, B+F = a matching PR in each (backend merges first), M = manual, no code.
 
 ## Release map
 

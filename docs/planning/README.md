@@ -6,6 +6,7 @@ Which plan is which, what state it is in, and which release it targets. Same fil
 
 ## Start here
 
+- [`../../TASKS-next.md`](../../TASKS-next.md): **who does what**: every task assigned to Mason, Drew or the moderator list, with branch names and merge order.
 - [`nextBacklog.md`](nextBacklog.md): **the task list and backlog** for everything after Wave 6, with the release map (`v0.7.0` to `v1.0.0`), feature flags, every task's PR title and dependencies, the idea backlog and open decisions.
 
 ## Future plans (on `next`)
