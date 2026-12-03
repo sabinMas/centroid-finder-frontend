@@ -14,7 +14,7 @@ Proposed 2026-12-03 for Mason (`sabinMas`) and Drew (`onjamm`) and both of our C
 | `next` | forever | `main` (created 2026-12-03) | `main`, through a release PR | The integration branch for the next version. Every new feature lands here first. |
 | `<category>/<short-description>` | days, not weeks | latest `next` | `next` | One feature, fix or test change. Example: `feature/mode-catalog`, `tests/depth-bundle-reader`. |
 | `hotfix/<short-description>` | hours | latest `main` | `main`, then merged back into `next` | A bug on `main` that would spoil a demo. |
-| graded history branches | forever | | | Backend `server`, `video`, `video-agentic-approach`; frontend `onjamm-dev`, `sabinmas-dev`, and the Wave 3 to 6 task branches. Never delete or reuse them. |
+| graded history branches | forever | | | Backend `server`, `video`, `video-agentic-approach`; frontend `onjamm-dev`, `sabinmas-dev`, and the Wave 3 to 6 task branches. Never delete or reuse them. `onjamm-dev` and `sabinmas-dev` are per-person branches from an early wave, not a shared dev branch: don't branch from them or PR into them. `next` is the only "dev" / new-implementations branch. |
 
 ### Finishing the version we are on (Wave 6)
 
@@ -75,7 +75,7 @@ Each repo has `CHANGELOG.md` in the [Keep a Changelog](https://keepachangelog.co
 
 ## Hotfixes
 
-1. Branch `hotfix/<short-description>` from `main`, fix it with a test that failed before the fix, PR into `main` titled `Bug fix: ...`. The partner approves and merges it.
+1. Branch `hotfix/<short-description>` from `main`, fix it with a test that failed before the fix, PR into `main` titled `Bug fix: ...`. The partner approves and merges it. The partner approves and merges it.
 2. After it merges: tag a patch version (`v0.6.1`), add it to `CHANGELOG.md`, and publish a GitHub Release.
 3. **Merge `main` back into `next` the same day** (next section), so the bug doesn't come back with the next release.
 
@@ -111,7 +111,7 @@ Settings, then Branches, then "Add branch ruleset" (or classic "Add rule"). The 
 | Restrict deletions | yes | yes |
 | Allowed merge methods | merge commit (releases, syncs) and squash (hotfixes, docs) | squash (features) and merge commit (syncs, release prep) |
 
-Leave "Include administrators" off so the owner can fix a broken setup, but don't bypass the rules for normal work. GitHub can't stop an author from clicking merge after the partner approves, so the "partner merges" rule is ours to keep: the author never merges their own PR.
+Leave "Include administrators" off so the owner can fix a broken setup, but don't bypass the rules for normal work. GitHub can't stop an author from clicking merge after the partner approves, so the "partner merges" rule is ours to keep: the author never merges their own PR. GitHub can't stop an author from clicking merge after the partner approves, so the "partner merges" rule is ours to keep: the author never merges their own PR.
 
 ## Demo checklist (must pass before `next` merges into `main`)
 
