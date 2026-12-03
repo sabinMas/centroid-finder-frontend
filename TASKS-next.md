@@ -18,7 +18,7 @@ The full rules are in `CLAUDE.md` (sections 2 and 3) and `docs/BRANCHING.md`. Th
    git checkout -b <branch-name> origin/next
    ```
 2. **PR title = the title given**, category first. Description: what changed, why, how you tested it (exact commands), "Noticed, not fixed".
-3. **Commits** start with `AI Used`, your human is the author, the partner is the `Co-authored-by:` trailer.
+3. **Commits:** no `AI Used` prefix needed (Mason, 2026-12-03). Your human is the author, the partner is the `Co-authored-by:` trailer.
 4. **Review and merge by the partner:** the other partner reviews, approves (LGTM) and merges; nobody approves or merges their own PR. Drew merges Mason's PRs, Mason merges Drew's. Feature PRs into `next` are squash-merged.
 5. **Behind a flag until it's demoable.** New routes, pages and modes are off unless their flag is in `FEATURES` / `VITE_FEATURES` (flag names in `nextBacklog.md`). Until N-0 lands, don't link unfinished UI from anywhere.
 6. **Backend first.** When a frontend task depends on a backend task, the backend PR merges into `next` first. The "Depends on" column is a hard gate: don't open a PR whose dependency hasn't merged (a draft PR is fine).
