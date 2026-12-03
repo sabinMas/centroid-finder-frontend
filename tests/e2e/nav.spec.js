@@ -31,12 +31,11 @@ test('the Jobs tab opens /jobs and is highlighted', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Jobs' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('Help, Settings and Sign in open their pages and no tool tab is highlighted', async ({ page }) => {
+test('Help and Settings open their pages and no tool tab is highlighted', async ({ page }) => {
   await page.goto('/videos');
   const links = [
     ['Help', /\/help$/],
     ['Settings', /\/settings$/],
-    ['Sign in', /\/sign-in$/],
   ];
   for (const [name, url] of links) {
     await page.getByRole('link', { name, exact: true }).click();

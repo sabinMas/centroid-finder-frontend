@@ -52,6 +52,15 @@ describe('fetchJson', () => {
     expect(await fetchJson('/x')).to.equal(null);
   });
 
+  it('adds no headers of its own: a FormData upload keeps its multipart boundary', async () => {
+    fetchStub = stubFetch(jsonResponse({ filename: 'a.mp4' }, 201));
+    const form = new FormData();
+    form.append('video', new Blob(['x']), 'a.mp4');
+    await fetchJson('/api/videos', { method: 'POST', body: form });
+    expect(fetchStub.calls[0].options.body).to.equal(form);
+    expect(fetchStub.calls[0].options.headers).to.equal(undefined);
+  });
+
   it('lets a network failure from fetch itself reject unchanged', async () => {
     const previousFetch = globalThis.fetch;
     globalThis.fetch = async () => {
@@ -62,94 +71,6 @@ describe('fetchJson', () => {
     } finally {
       globalThis.fetch = previousFetch;
     }
-  });
-});
-
-// The sign-in half of fetchJson (F-A1): it adds `Authorization: Bearer <token>` when the
-// user is signed in. The token lookup is replaced with a fake through the third argument,
-// so none of these tests touch Supabase.
-describe('fetchJson sign-in header', () => {
-  let fetchStub;
-
-  afterEach(() => {
-    fetchStub?.restore();
-    fetchStub = undefined;
-  });
-
-  /** Returns the Authorization header the stubbed fetch received, or null if there was none. */
-  function sentAuthorization() {
-    const options = fetchStub.calls[0].options;
-    return options?.headers ? new Headers(options.headers).get('Authorization') : null;
-  }
-
-  it('adds the Authorization header when a token exists', async () => {
-    fetchStub = stubFetch(jsonResponse({ ok: true }));
-    await fetchJson('/api/jobs', undefined, { getToken: async () => 'abc123' });
-    expect(sentAuthorization()).to.equal('Bearer abc123');
-  });
-
-  it('sends no Authorization header for a guest (no token)', async () => {
-    fetchStub = stubFetch(jsonResponse({ ok: true }));
-    await fetchJson('/api/videos', undefined, { getToken: async () => null });
-    expect(sentAuthorization()).to.equal(null);
-  });
-
-  it('still sends the request as a guest when the token lookup throws', async () => {
-    fetchStub = stubFetch(jsonResponse({ ok: true }));
-    const result = await fetchJson('/api/videos', undefined, {
-      getToken: async () => {
-        throw new Error('session storage is broken');
-      },
-    });
-    expect(result).to.deep.equal({ ok: true });
-    expect(fetchStub.calls).to.have.length(1);
-    expect(sentAuthorization()).to.equal(null);
-  });
-
-  it('keeps the caller headers, method and body when it adds the token', async () => {
-    fetchStub = stubFetch(jsonResponse({ ok: true }));
-    await fetchJson(
-      '/x',
-      { method: 'POST', body: 'payload', headers: { 'X-Test': '1' } },
-      { getToken: async () => 'tok' },
-    );
-    const sent = fetchStub.calls[0].options;
-    expect(sent.method).to.equal('POST');
-    expect(sent.body).to.equal('payload');
-    expect(new Headers(sent.headers).get('X-Test')).to.equal('1');
-    expect(new Headers(sent.headers).get('Authorization')).to.equal('Bearer tok');
-  });
-
-  it('accepts a Headers instance from the caller', async () => {
-    fetchStub = stubFetch(jsonResponse({ ok: true }));
-    await fetchJson('/x', { headers: new Headers({ 'X-Test': '1' }) }, { getToken: async () => 'tok' });
-    expect(new Headers(fetchStub.calls[0].options.headers).get('X-Test')).to.equal('1');
-    expect(sentAuthorization()).to.equal('Bearer tok');
-  });
-
-  it('does not set a Content-Type, so a FormData upload keeps its multipart boundary', async () => {
-    fetchStub = stubFetch(jsonResponse({ filename: 'a.mp4' }, 201));
-    const form = new FormData();
-    form.append('video', new Blob(['x']), 'a.mp4');
-    await fetchJson('/api/videos', { method: 'POST', body: form }, { getToken: async () => 'tok' });
-    const sent = fetchStub.calls[0].options;
-    expect(sent.body).to.equal(form);
-    expect(new Headers(sent.headers).get('Content-Type')).to.equal(null);
-  });
-
-  it('does not change the options object it was given', async () => {
-    fetchStub = stubFetch(jsonResponse({ ok: true }));
-    const options = { method: 'POST' };
-    await fetchJson('/x', options, { getToken: async () => 'tok' });
-    expect(options).to.deep.equal({ method: 'POST' });
-  });
-
-  it('works with no settings at all: the default token lookup resolves to a guest', async () => {
-    // No third argument, so the real getAccessToken runs. In Node there is no import.meta.env,
-    // so Supabase is "not configured" and the request goes out without a header.
-    fetchStub = stubFetch(jsonResponse(['a.mp4']));
-    expect(await fetchJson('/api/videos')).to.deep.equal(['a.mp4']);
-    expect(sentAuthorization()).to.equal(null);
   });
 });
 

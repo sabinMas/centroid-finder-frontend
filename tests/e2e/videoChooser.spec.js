@@ -26,7 +26,7 @@ test('renders a list entry for each available video and navigates to its preview
 test('shows a spinner while the video list is loading', async ({ page }) => {
   // Use a promise so we know the route handler has captured the request before
   // calling resolveRoute() — without this, resolveRoute can be undefined on fast
-  // runners or when Supabase auth adds an extra tick before the videos request fires.
+  // runners.
   let resolveRoute;
   const requestCaptured = new Promise(function capture(resolve) {
     page.route('**/api/videos', function holdRequest(route) {

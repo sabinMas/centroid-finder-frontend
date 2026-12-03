@@ -79,10 +79,10 @@ test('Reset to defaults goes back to following the system', async ({ page }) => 
 
 test('every page works in dark mode (the nav and the content both change)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  for (const path of ['/videos', '/help', '/settings', '/sign-in', '/metadata', '/jobs']) {
+  for (const path of ['/videos', '/help', '/settings', '/metadata', '/jobs']) {
     await page.goto(path);
     await expect.poll(() => pageColor(page), { message: path }).toBe(DARK_PAGE);
-    await expect(page.getByRole('navigation', { name: 'Help and account' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Help and settings' })).toBeVisible();
   }
 });
 
