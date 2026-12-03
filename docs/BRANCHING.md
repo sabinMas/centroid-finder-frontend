@@ -32,7 +32,7 @@ Wave 6 is the current version, so its open PRs keep targeting `main` until it is
    ```sh
    git fetch origin && git merge origin/next
    ```
-4. **Squash-merge feature PRs into `next`.** One commit per task keeps `next` readable and maps one-to-one to the PR list the professor gets.
+4. **The partner approves and merges; nobody merges their own PR.** The partner squash-merges feature PRs into `next`. One commit per task keeps `next` readable and maps one-to-one to the PR list the professor gets.
 5. **Feature flags for half-built work.** Code that is merged into `next` but not ready for a demo stays off by default, so `next` can be released at any time:
    - Backend: an env var `FEATURES` with a comma-separated list, for example `FEATURES=modes,depth3d`. Read it in `server/config.js`. A new route returns 404 and a new mode stays out of `GET /api/modes` while its flag is off.
    - Frontend: `VITE_FEATURES` with the same names, read in one helper in `src/lib/`. A new page, tab or mode card is not rendered while its flag is off.
@@ -49,7 +49,7 @@ A release is one PR per repo, from `next` into `main`, opened when a phase of th
 1. Run the **demo checklist** below on `next` of both repos together. Fix anything that fails on `next` first.
 2. On a short branch from `next` (for example `release/v0.7.0`), PR into `next`: move the `Unreleased` entries in `CHANGELOG.md` under the new version and date, and bump `version` in `package.json` (frontend) and `server/package.json` (backend). Squash-merge it like any other PR.
 3. Open the release PR from `next` into `main`, titled `Release: v0.7.0 <one-line summary>`, with the changelog section as its description and the filled-in demo checklist.
-4. The other partner reviews it (LGTM), and the owner merges it with **"Create a merge commit", never squash**. A squash would make `main` and `next` look different to git, and every later release would conflict.
+4. The other partner reviews it (LGTM) and **the other partner merges it**, never the author, with **"Create a merge commit", never squash**. A squash would make `main` and `next` look different to git, and every later release would conflict.
 5. Merge the backend release first, then the frontend.
 6. Tag the merge commit on `main` in both repos with the same tag and publish a GitHub Release from it with the changelog section as notes:
    ```sh
@@ -75,7 +75,7 @@ Each repo has `CHANGELOG.md` in the [Keep a Changelog](https://keepachangelog.co
 
 ## Hotfixes
 
-1. Branch `hotfix/<short-description>` from `main`, fix it with a test that failed before the fix, PR into `main` titled `Bug fix: ...`.
+1. Branch `hotfix/<short-description>` from `main`, fix it with a test that failed before the fix, PR into `main` titled `Bug fix: ...`. The partner approves and merges it.
 2. After it merges: tag a patch version (`v0.6.1`), add it to `CHANGELOG.md`, and publish a GitHub Release.
 3. **Merge `main` back into `next` the same day** (next section), so the bug doesn't come back with the next release.
 
@@ -88,14 +88,14 @@ git fetch origin
 git checkout -b sync/main-into-next origin/next
 git merge origin/main          # resolve conflicts here, never on main
 git push -u origin sync/main-into-next
-# PR into next, titled "Other: merge main into next after <what landed>", merged with "Create a merge commit"
+# PR into next, titled "Other: merge main into next after <what landed>", approved and merged by the partner with "Create a merge commit"
 ```
 
 Use a merge commit for this PR too, for the same reason as releases.
 
 ## Docs-only changes
 
-`CLAUDE.md`, `docs/BRANCHING.md`, `CHANGELOG.md`, `README.md` fixes and similar docs that describe the *current* app may go straight to `main` through a normal reviewed PR, then get merged into `next`. Plans for future work (`docs/planning/` files about features that don't exist yet) go to `next` only, so `main`'s docs always describe what `main` actually does.
+`CLAUDE.md`, `docs/BRANCHING.md`, `CHANGELOG.md`, `README.md` fixes and similar docs that describe the *current* app may go straight to `main` through a normal PR that the partner approves and merges, then get merged into `next`. Plans for future work (`docs/planning/` files about features that don't exist yet) go to `next` only, so `main`'s docs always describe what `main` actually does.
 
 ## Branch protection (repo settings, to turn on once)
 
@@ -111,7 +111,7 @@ Settings, then Branches, then "Add branch ruleset" (or classic "Add rule"). The 
 | Restrict deletions | yes | yes |
 | Allowed merge methods | merge commit (releases, syncs) and squash (hotfixes, docs) | squash (features) and merge commit (syncs, release prep) |
 
-Leave "Include administrators" off so the owner can fix a broken setup, but don't bypass the rules for normal work.
+Leave "Include administrators" off so the owner can fix a broken setup, but don't bypass the rules for normal work. GitHub can't stop an author from clicking merge after the partner approves, so the "partner merges" rule is ours to keep: the author never merges their own PR.
 
 ## Demo checklist (must pass before `next` merges into `main`)
 
