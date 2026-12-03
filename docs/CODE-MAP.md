@@ -14,9 +14,9 @@ Browser (React app, this repo)                      Backend repo: onjamm/centroi
 │ that talks to the server      │ ◀──────────────────────────────────────────────── │  spawns the Java processor│
 │                               │                                                   └────────────┬─────────────┘
 │ src/lib/centroid/ re-does the │                                                                │ java -jar videoprocessor.jar
-│ processor's math in JS so the │      optional sign-in                                          ▼
-│ preview updates live          │ ─────────── Supabase (Auth + `jobs` table) ◀── server verifies ┌──────────────────────────┐
-└──────────────────────────────┘          token on every request                                │ Java processor            │
+│ processor's math in JS so the │         anonymous `sid` cookie                                          ▼
+│ preview updates live          │ ─────────── sent by the browser on every request, ──── ┌──────────────────────────┐
+└──────────────────────────────┘          jobs saved as JSON files by the server                                │ Java processor            │
                                                                                                  │ (processor/) video -> CSV │
                                                                                                  └──────────────────────────┘
 ```
@@ -24,7 +24,7 @@ Browser (React app, this repo)                      Backend repo: onjamm/centroi
 Two ideas to keep in mind:
 
 1. **The preview and the real job use the same algorithm twice.** While you drag the color or the threshold, the browser re-runs a JavaScript copy of the algorithm on the first frame (`src/lib/centroid/`). Only "Process" sends work to the server, where the Java processor runs it on every sampled frame and writes a CSV (`timestamp,x,y`).
-2. **Signing in is optional.** Without it everything works. When someone is signed in, one extra header (`Authorization: Bearer <token>`) lets the server save their jobs under their account.
+2. **There is no sign-in.** The server gives each browser an anonymous `sid` cookie (30 days) on its first request. Jobs are saved with that id, so `GET /api/jobs` lists only the jobs started from this browser.
 
 ## Frontend (`sabinMas/centroid-finder-frontend`)
 
@@ -34,11 +34,11 @@ React 19, Vite, MUI, React Router. Plain JavaScript with JSDoc. Open `src/main.j
 
 | File | What it is |
 |---|---|
-| `src/main.jsx` | Builds the app: StrictMode, the MUI theme, the router. **(open PR #23)** also wraps it in `AuthProvider`. |
+| `src/main.jsx` | Builds the app: StrictMode, the MUI theme, the router. |
 | `src/App.jsx` | The route table, plus the error boundary around the routes. The nav bar sits outside it. |
 | `src/theme.js` | The MUI theme (colors, fonts, shapes). The only global styling. |
 | `src/components/ErrorBoundary.jsx` | Shows "Something went wrong" with a Back button when a page crashes while rendering. |
-| `src/components/nav/AppNav.jsx` | The top bar: three tool tabs on the left, Help / Settings / Sign in on the right. |
+| `src/components/nav/AppNav.jsx` | The top bar: three tool tabs on the left, Help / Settings on the right. |
 
 | URL | Page file | What it shows |
 |---|---|---|
@@ -49,7 +49,6 @@ React 19, Vite, MUI, React Router. Plain JavaScript with JSDoc. Open `src/main.j
 | `/jobs` | `src/pages/JobsPage.jsx` | Placeholder until the jobs table is built. |
 | `/help` | `src/pages/HelpPage.jsx` | Placeholder. **(open PR #24)** a real guide. |
 | `/settings` | `src/pages/SettingsPage.jsx` | Placeholder. **(open PR #24)** default color, threshold and theme mode. |
-| `/sign-in` | `src/pages/SignInPage.jsx` | Placeholder. **(open PR #23)** the sign-in / sign-up / sign-out screen. |
 
 ### Talking to the server (`src/api/`)
 
@@ -57,10 +56,10 @@ This folder is the **only** place that makes network calls. Every path is relati
 
 | File | Functions | Server route |
 |---|---|---|
-| `client.js` | `fetchJson(path, options)`: fetch + JSON + clear errors; adds the sign-in header when signed in | (used by all the others) |
+| `client.js` | `fetchJson(path, options)`: fetch + JSON + clear errors | (used by all the others) |
 | `videos.js` | `getVideos()`, `uploadVideo(file)`, `getVideoMetadata(filename)` | `GET/POST /api/videos`, `GET /api/videos/:f/metadata` |
 | `process.js` | `startProcessingJob(...)`, `getJobStatus(jobId)` | `POST /process/:f`, `GET /process/:id/status` |
-| `jobs.js` | `getJobs()` | `GET /api/jobs` (signed-in users only) |
+| `jobs.js` | `getJobs()` | `GET /api/jobs` (this browser's jobs, by `sid` cookie) |
 | `thumbnail.js` | `getThumbnailUrl(filename)`: a URL, not a fetch | `GET /thumbnail/:f` |
 
 ### The live preview (`src/lib/centroid/`, `src/hooks/`, canvas components)
@@ -99,20 +98,12 @@ The preview page is built from small hooks so each piece does one thing:
 | `src/lib/recentJobs.js` | The "Recent Jobs" list, kept in localStorage (key `centroidFinder.recentJobs`, 10 entries). |
 | `src/lib/resultLink.js` | Checks a result link is exactly `/results/<uuid>.csv` before it goes into a link. |
 
-### Sign-in (optional)
+### Sessions (no sign-in)
 
-How the pieces connect: **supabase.js** makes the client, **auth.js** finds the token, **client.js** puts it on requests, and the server checks it.
-
-| File | What it does |
-|---|---|
-| `src/lib/supabase.js` | Creates the Supabase client from `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, or `null` when they are missing (guest mode). Never put the service-role key here. |
-| `src/lib/auth.js` | `getAccessToken()`: the current token, or `null`. Never throws. |
-| `src/api/client.js` | Adds `Authorization: Bearer <token>` when a token exists. |
-| `src/context/AuthContext.jsx` **(open PR #23)** | `useAuth()` returns `{ user, loading, isConfigured, signIn, signUp, signOut }`. |
+The server sets an HttpOnly `sid` cookie; the browser sends it back by itself because every URL is relative (same-origin through the Vite proxy). **No file in this repo reads or writes it.** `src/lib/recentJobs.js` (localStorage) may now be redundant with `GET /api/jobs`.
 
 ### Open pull requests that add files
 
-- **#23 sign-in screens:** `src/context/AuthContext.jsx`, the real `SignInPage`, the nav's email and Sign out button, `tests/e2e/auth.spec.js`.
 - **#24 settings and help:** `src/lib/settings.js` (`loadSettings()` always returns a valid object), `src/components/settings/SettingsForm.jsx`, the real `SettingsPage` and `HelpPage`.
 - **#25 export formats:** `src/lib/export/` (parse the CSV; make JSON, TSV and the path plan; file names), `src/components/export/` (the menu, the PNG drawing, the download helper).
 
@@ -131,22 +122,21 @@ Before opening a PR run `npm run lint`, `npm test`, `npm run build` and `npm run
 
 | File | What it does |
 |---|---|
-| `index.js` | Starts the server. Picks the job store (Supabase when its settings exist, otherwise files), marks jobs stuck from a restart as errors, then listens. |
-| `app.js` | Builds the app: static folders, optional sign-in, then every route. Tests import this. |
+| `index.js` | Starts the server. Uses the file job store, marks jobs stuck from a restart as errors, then listens. |
+| `app.js` | Builds the app: static folders, the session cookie middleware, then every route. Tests import this. |
 | `config.js` | Reads `.env` from the **repo root** and resolves all paths from there. |
 | `routes/videos.js` | `GET /api/videos`: the list of video files. |
 | `routes/upload.js` | `POST /api/videos`: save an uploaded video (never overwrites, size limit). |
 | `routes/thumbnail.js` | `GET /thumbnail/:filename`: the first frame as a JPEG, using `ffmpeg`. |
 | `routes/metadata.js` | `GET /api/videos/:filename/metadata`: details from `ffprobe`, including the location tag. |
 | `routes/process.js` | `POST /process/:filename` starts a job (202); `GET /process/:id/status` reports on it. Enforces the limit on concurrent jobs (429). |
-| `routes/jobs.js` | `GET /api/jobs`: the signed-in user's jobs (401 for guests). |
+| `routes/jobs.js` | `GET /api/jobs`: the session's jobs, newest first (an empty list for a new visitor). |
 | `lib/jobRunner.js` | Starts the Java processor as a detached child process and records `done` or `error`. Deliberately not `async`. |
 | `lib/jobStore.js` | The job store that keeps jobs as JSON files (`createFileJobStore`). |
-| `lib/supabaseJobStore.js` | The same store interface on the Supabase `jobs` table. Table definition: `docs/supabase-schema.sql`. |
-| `lib/auth.js` | The optional sign-in middleware: no header is a guest, a bad token is a 401. |
+| `lib/session.js` | The session middleware: sets the `sid` cookie and `req.sessionId`. |
 | `lib/probe.js` | Runs `ffprobe` and parses the ISO 6709 location tag. |
 | `lib/validate.js` | The input checks: safe video file names, color, threshold (0 to 441), uuid. |
-| `test/` | `node --test` plus supertest. No Java, ffmpeg or Supabase account needed (fakes are injected). |
+| `test/` | `node --test` plus supertest. No Java, ffmpeg or network needed (fakes are injected). |
 
 Every error from the server is `{ "error": "<message>" }`. The routes, query parameters and JSON shapes are a contract with the frontend: change both repos together.
 
@@ -176,7 +166,7 @@ Started as `java -jar videoprocessor.jar <input_video> <output_csv> <hex_color> 
 5. The processor writes `results/<jobId>.csv` and exits 0. The job becomes `done` only if the exit code is 0 **and** the CSV exists.
 6. `JobStatusPanel` shows "Processing complete" with a link to `/results/<jobId>.csv`.
 
-**Signed in:** the same, but every request carries `Authorization: Bearer <token>` (`client.js`), the server's `lib/auth.js` turns it into `req.user`, and the job is saved with the user's id so `GET /api/jobs` can list it.
+**Your jobs:** every request carries the `sid` cookie. `routes/process.js` saves the job with `sessionId`, `GET /api/jobs` lists only that session's jobs, and another session asking for the job's status gets a 404.
 
 ## Where do I change...?
 
@@ -186,7 +176,6 @@ Started as `java -jar videoprocessor.jar <input_video> <output_csv> <hex_color> 
 | Change how the preview looks or behaves | `src/hooks/useBinarizedPreview.js`, `ThumbnailCanvas.jsx`, `src/lib/centroid/`. Keep it equal to the Java algorithm. |
 | Change the colors or fonts | `src/theme.js`. |
 | Add a page | A file in `src/pages/`, a route in `src/App.jsx`, a tab or link in `AppNav.jsx`. |
-| Change what a job records or where it is saved | `server/lib/jobStore.js` **and** `server/lib/supabaseJobStore.js` (they share one interface), plus `docs/supabase-schema.sql`. |
+| Change what a job records or where it is saved | `server/lib/jobStore.js` (and the session id in `server/lib/session.js`). |
 | Change the video analysis itself | `processor/src/main/java/`, then the JS port in `src/lib/centroid/`. |
 | Change an exit code or the processor's arguments | The processor **and** `server/lib/jobRunner.js`: it is a contract. |
-| Use sign-in state in a component | `const { user } = useAuth()` from `src/context/AuthContext.jsx` **(open PR #23)**. |
