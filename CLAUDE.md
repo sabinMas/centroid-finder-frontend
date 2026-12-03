@@ -47,7 +47,7 @@ git -c user.name=sabinMas -c user.email=202682616+sabinMas@users.noreply.github.
 Full policy, branch protection settings and the demo checklist: [`docs/BRANCHING.md`](docs/BRANCHING.md).
 
 - **`main` is always demoable.** It only takes release PRs from `next`, hotfixes, and docs-only PRs that describe the current app. Exception: Wave 6 (the version we are finishing now) keeps targeting `main` until it is tagged `v0.6.0`.
-- **`next` is the long-lived integration branch for future work.** All new features (everything in `docs/planning/nextBacklog.md`) branch from `next` and PR into `next`. **Check the PR's base branch: GitHub defaults to `main`.**
+- **`next` is the long-lived integration branch for future work** (our "dev" or new-implementations branch; there is no other). The frontend's `onjamm-dev` and `sabinmas-dev` are graded history branches from an early wave: never branch from them or PR into them. All new features (everything in `docs/planning/nextBacklog.md`) branch from `next` and PR into `next`. **Check the PR's base branch: GitHub defaults to `main`.**
 - **Feature branches are short-lived:** `<category>/<short-description>`, one backlog task each, merged within about a week, squash-merged. Merge `origin/next` into your branch after every PR that lands on `next`.
 - **Half-built features hide behind feature flags:** `FEATURES` (server env) and `VITE_FEATURES` (frontend env), same flag names in both repos, off by default. Unfinished UI must not be reachable with all flags off.
 - **Releases:** when a phase is demoable, the demo checklist in `docs/BRANCHING.md` passes on `next` of both repos, then a `Release: vX.Y.Z` PR goes from `next` into `main`, approved and merged by the partner (not the author) with **a merge commit (never squash)**, backend first. Tag both repos with the same `v0.MINOR.PATCH` tag, publish a GitHub Release, and move `CHANGELOG.md`'s `Unreleased` section under the version.
@@ -142,7 +142,7 @@ Where the code is described in detail: backend `README.md` (setup, configuration
 
 - **Waves 1 to 5** (the refactoring assignment) are done and merged.
 - **Wave 6** (polish and new features, `TASKS.md` in both repos) is the version we are finishing on `main`. Open at the time of writing: Supabase removal (backend #26, frontend #46) and the frontend README (#44). When Wave 6 is done and the demo checklist passes, both repos get tagged `v0.6.0`.
-- **`next`** was created from `main` on 2026-12-03 and holds the plans for everything after Wave 6. Nothing on it is assigned yet.
+- **`next`** was created from `main` on 2026-12-03. The plans and `TASKS-next.md` (who does what) reach it when the plans PRs (backend #28, frontend #48) merge; until then read them from the branch `claude/project-thread-djfgkn-plans` (`git fetch origin claude/project-thread-djfgkn-plans && git show FETCH_HEAD:TASKS-next.md`).
 
 ## 11. Planning docs
 
