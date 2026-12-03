@@ -5,8 +5,8 @@
 import { test, expect } from '@playwright/test';
 
 const MIN_TOUCH_TARGET = 44;
-// Pages owned by this task (Settings, Help, Sign in) plus the ones the navigation sits on.
-const PAGES = ['/settings', '/help', '/sign-in', '/videos', '/metadata', '/jobs'];
+// Pages owned by this task (Settings, Help) plus the ones the navigation sits on.
+const PAGES = ['/settings', '/help', '/videos', '/metadata', '/jobs'];
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/videos', function respondWithVideoList(route) {
@@ -54,7 +54,7 @@ test.describe('on a phone (360 x 740, touch)', () => {
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
     // The desktop tabs and links are not shown at all, so there is only one way in.
     await expect(page.getByRole('tab')).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Help and account' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Help and settings' })).toHaveCount(0);
   });
 
   test('the menu opens, marks the current page, navigates, and closes', async ({ page }) => {
@@ -63,7 +63,7 @@ test.describe('on a phone (360 x 740, touch)', () => {
 
     const menu = page.getByRole('navigation', { name: 'Menu' });
     await expect(menu).toBeVisible();
-    for (const name of ['Track color', 'Metadata', 'Jobs', 'Help', 'Settings', 'Sign in']) {
+    for (const name of ['Track color', 'Metadata', 'Jobs', 'Help', 'Settings']) {
       await expect(menu.getByRole('link', { name })).toBeVisible();
     }
     await expect(menu.getByRole('link', { name: 'Settings' })).toHaveClass(/Mui-selected/);
@@ -137,7 +137,7 @@ test.describe('on a wide screen (1280 x 800)', () => {
   test('the original tabs and links are shown and there is no menu button', async ({ page }) => {
     await page.goto('/settings');
     await expect(page.getByRole('tab', { name: 'Track color' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Help and account' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Help and settings' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
   });
 

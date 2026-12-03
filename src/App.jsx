@@ -9,7 +9,6 @@ import { HelpPage } from './pages/HelpPage.jsx';
 import { JobsPage } from './pages/JobsPage.jsx';
 import { MetadataPage } from './pages/MetadataPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
-import { SignInPage } from './pages/SignInPage.jsx';
 import { VideoChooser } from './pages/VideoChooser.jsx';
 import { VideoPreview } from './pages/VideoPreview.jsx';
 
@@ -45,7 +44,6 @@ export default function App() {
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/sign-in" element={<SignInPage />} />
         </Routes>
       </ErrorBoundary>
     </>
