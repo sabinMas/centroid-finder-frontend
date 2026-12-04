@@ -43,6 +43,9 @@ export default defineConfig({
       '/thumbnail': 'http://localhost:3000',
       '/process': 'http://localhost:3000',
       '/results': 'http://localhost:3000',
+      // Only /videos/<file> goes to Express. A bare '/videos' is the app's own Video Chooser
+      // route, so a plain prefix here would hand that page to the backend (404 on reload).
+      '^/videos/.+': 'http://localhost:3000',
     },
   },
 })

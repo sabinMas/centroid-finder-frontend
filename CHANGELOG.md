@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- `src/components/ResultsPlayer.jsx`: video player with a canvas overlay that draws bounding boxes and track ids synced to the timestamps in the tracks CSV; each track id gets a stable colour.
+- `vite.config.js`: added `/videos` proxy entry so the dev server forwards `<video src="/videos/…">` to the Express backend.
 - `CHANGELOG.md`, `docs/BRANCHING.md` and the shared `CLAUDE.md`: branching, release and versioning policy for both partners and their agents.
 - `src/lib/resultLink.js`: `isTrackResult(result)` validates the `{ tracks, summary }` result object that mode jobs produce; `TRACKS_LINK_PATTERN` matches `/results/<uuid>.tracks.csv`.
 - `src/lib/export/parseTracksCsv.js`: `parseTracksCsv(text)` parses the tracks CSV format (header row, 11 columns); `trackToCsv(detections, trackId)` filters to one track and re-serializes.

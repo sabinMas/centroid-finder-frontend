@@ -1,5 +1,5 @@
-// Shows the results of a mode job: label counts, a table of tracks, and per-track CSV export.
-// Fetches the summary JSON and (on demand) the tracks CSV from the backend.
+// Shows the results of a mode job: a results player (M2-F2), label counts, a table of
+// tracks, and per-track CSV export. Fetches the summary JSON and (on demand) the tracks CSV.
 // Hidden behind no flag: rendered by JobStatusPanel when result is a track-result object.
 import { useEffect, useState } from 'react';
 import {
@@ -9,6 +9,7 @@ import {
 import DownloadIcon from '@mui/icons-material/Download';
 import { parseTracksCsv, trackToCsv } from '../lib/export/parseTracksCsv.js';
 import { TRACKS_LINK_PATTERN } from '../lib/resultLink.js';
+import { ResultsPlayer } from './ResultsPlayer.jsx';
 
 /**
  * @param {{ result: { tracks: string, summary: string } }} props
@@ -72,6 +73,15 @@ export function TrackResultsPanel({ result }) {
           <CircularProgress size={16} />
           <Typography variant="body2" color="text.secondary">Loading summary…</Typography>
         </Box>
+      )}
+
+      {summary && summary.video && (
+        <ResultsPlayer
+          filename={summary.video}
+          tracksUrl={result.tracks}
+          videoWidth={summary.params?.width}
+          videoHeight={summary.params?.height}
+        />
       )}
 
       {summary && (
