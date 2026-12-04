@@ -2,6 +2,9 @@
 // Live preview of one video's thumbnail: the user tunes target color and threshold
 // (computed in the browser by lib/centroid), then starts a backend processing job
 // (api/process.js) and watches its status.
+//
+// When the `modes` feature flag is on, a mode gallery appears above the color controls.
+// Selecting a mode other than 'color' hides the picker and slider (settings added in M1-F2).
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container, Link, Paper, Stack, Typography } from '@mui/material';
@@ -11,11 +14,13 @@ import { startProcessingJob } from '../api/process.js';
 import { ThumbnailCanvas } from '../components/ThumbnailCanvas.jsx';
 import { ThresholdSlider } from '../components/ThresholdSlider.jsx';
 import { ColorPicker } from '../components/ColorPicker.jsx';
+import { ModeGallery } from '../components/ModeGallery.jsx';
 import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
 import { withLoading } from '../components/hoc/withLoading.jsx';
 import { addRecentJob } from '../lib/recentJobs.js';
 import { useJobPolling } from '../hooks/useJobPolling.js';
 import { isValidColorHex, isValidThreshold, loadSettings } from '../lib/settings.js';
+import { isEnabled } from '../lib/featureFlags.js';
 
 const JobStatusPanelWithLoading = withLoading(JobStatusPanel);
 
@@ -48,6 +53,9 @@ export function VideoPreview() {
     }
     return loadSettings().defaultThreshold;
   });
+  const modesEnabled = isEnabled('modes');
+  const [selectedMode, setSelectedMode] = useState(modesEnabled ? 'color' : null);
+
   const [jobId, setJobId] = useState(null);
   const [isSubmittingJob, setIsSubmittingJob] = useState(false);
 
@@ -59,7 +67,8 @@ export function VideoPreview() {
   async function handleProcessClick() {
     setIsSubmittingJob(true);
     try {
-      const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold);
+      const opts = selectedMode ? { mode: selectedMode } : undefined;
+      const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold, opts);
       resetPoll();
       setJobId(startedJobId);
       addRecentJob({
@@ -67,6 +76,7 @@ export function VideoPreview() {
         jobId: startedJobId,
         targetColorHex,
         threshold,
+        ...(selectedMode ? { mode: selectedMode } : {}),
         startedAt: new Date().toISOString(),
       });
     } catch (error) {
@@ -88,25 +98,40 @@ export function VideoPreview() {
       <Typography variant="h4" component="h1" gutterBottom>
         {filename}
       </Typography>
+      {modesEnabled && (
+        <Box sx={{ mb: 1 }}>
+          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+            Tracking mode
+          </Typography>
+          <ModeGallery selectedModeId={selectedMode} onSelect={setSelectedMode} />
+        </Box>
+      )}
       <Paper variant="outlined" sx={{ p: 2, mb: 1 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'center' } }}>
-          <ColorPicker valueHex={targetColorHex} onChange={setTargetColorHex} />
-          <Box sx={{ flex: 1, minWidth: 200 }}>
-            <ThresholdSlider value={threshold} onChange={setThreshold} />
-          </Box>
+          {(!modesEnabled || selectedMode === 'color' || selectedMode === null) && (
+            <>
+              <ColorPicker valueHex={targetColorHex} onChange={setTargetColorHex} />
+              <Box sx={{ flex: 1, minWidth: 200 }}>
+                <ThresholdSlider value={threshold} onChange={setThreshold} />
+              </Box>
+            </>
+          )}
           <Button
             variant="contained"
             size="large"
             onClick={handleProcessClick}
             disabled={isSubmittingJob || isJobActive}
+            sx={{ ml: 'auto' }}
           >
             Process Video
           </Button>
         </Stack>
       </Paper>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>
-        Click the left frame to pick a color. Not sure what these settings do?{' '}
-        <Link component={RouterLink} to="/help" variant="caption">See Help</Link>
+        {(!modesEnabled || selectedMode === 'color' || selectedMode === null)
+          ? <>Click the left frame to pick a color. Not sure what these settings do?{' '}
+              <Link component={RouterLink} to="/help" variant="caption">See Help</Link></>
+          : <>Select a mode above, then click Process Video.</>}
       </Typography>
       <ThumbnailCanvas
         thumbnailUrl={getThumbnailUrl(filename)}

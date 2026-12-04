@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - `CHANGELOG.md`, `docs/BRANCHING.md` and the shared `CLAUDE.md`: branching, release and versioning policy for both partners and their agents.
+- `src/api/modes.js`: `getModes()` calls `GET /api/modes` and returns the catalog array; hidden behind the `modes` flag on the backend.
+- `src/components/ModeGallery.jsx`: fetches the mode catalog and renders one card per mode (name, description, speed badge, experimental chip); the selected card is outlined.
+- Mode gallery appears above the color controls on the preview page when the `modes` flag is on; Color mode keeps the existing picker and slider unchanged.
+- `startProcessingJob` in `src/api/process.js` now accepts an optional `opts` object (`mode`, `box`) and passes the right query params to the backend for color and click modes.
 
 ### Changed
 - CI now also runs on pull requests into and pushes to the `next` integration branch.
