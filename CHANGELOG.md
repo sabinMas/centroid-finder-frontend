@@ -6,9 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
+Multi-mode tracking, phase 1: mode gallery, settings per mode (Color, Motion, Click to track, Faces), in-browser face preview, and a results player with boxes and track ids. The new modes need the backend `modes` flag (and `webgpu` for the face preview); with all flags off the app is the v0.6.0 app.
+
 ### Added
 - `src/components/ResultsPlayer.jsx`: video player with a canvas overlay that draws bounding boxes and track ids synced to the timestamps in the tracks CSV; each track id gets a stable colour.
-- `vite.config.js`: added `/videos` proxy entry so the dev server forwards `<video src="/videos/…">` to the Express backend.
+- `vite.config.js`: added a `^/videos/.+` proxy entry so the dev server forwards `<video src="/videos/…">` to the Express backend (a plain `/videos` entry would also catch the app's own Video Chooser route).
 - `CHANGELOG.md`, `docs/BRANCHING.md` and the shared `CLAUDE.md`: branching, release and versioning policy for both partners and their agents.
 - `src/lib/resultLink.js`: `isTrackResult(result)` validates the `{ tracks, summary }` result object that mode jobs produce; `TRACKS_LINK_PATTERN` matches `/results/<uuid>.tracks.csv`.
 - `src/lib/export/parseTracksCsv.js`: `parseTracksCsv(text)` parses the tracks CSV format (header row, 11 columns); `trackToCsv(detections, trackId)` filters to one track and re-serializes.
