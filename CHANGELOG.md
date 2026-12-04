@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `src/components/settings/MotionModePanel.jsx`: info panel for Motion mode (no user params in Phase 1).
 - `src/components/settings/FacesModePanel.jsx`: "Blur faces in output" toggle placeholder (wired in M3-B6).
 - VideoPreview shows the appropriate settings panel per mode: Click → `ClickModePanel`; Motion/Faces → inline panel; Color → unchanged picker + slider.
+- In-browser face detection preview (behind the `webgpu` flag, with the `modes` flag on): in Faces mode the first frame is shown with a box around each face, found by the YuNet model running in the visitor's browser through `onnxruntime-web` (WebGPU when available, WebAssembly on the CPU otherwise). The frame is not uploaded. New dependency `onnxruntime-web` (MIT). `npm run setup:ml` copies the ONNX Runtime WebAssembly file and downloads the model into `public/` (gitignored).
 
 ### Changed
 - CI now also runs on pull requests into and pushes to the `next` integration branch.
