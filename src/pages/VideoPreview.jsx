@@ -2,6 +2,13 @@
 // Live preview of one video's thumbnail: the user tunes target color and threshold
 // (computed in the browser by lib/centroid), then starts a backend processing job
 // (api/process.js) and watches its status.
+//
+// When the `modes` feature flag is on, a mode gallery appears above the color controls.
+// Each mode shows a settings panel (M1-F2):
+//   color  — existing picker + slider + ThumbnailCanvas with color sampling
+//   click  — BoxDrawCanvas to draw the initial tracking box
+//   motion — info panel; thumbnail shown for reference
+//   faces  — "blur faces" toggle (placeholder, wired in M3-B6); thumbnail shown for reference
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container, Link, Paper, Stack, Typography } from '@mui/material';
@@ -11,11 +18,16 @@ import { startProcessingJob } from '../api/process.js';
 import { ThumbnailCanvas } from '../components/ThumbnailCanvas.jsx';
 import { ThresholdSlider } from '../components/ThresholdSlider.jsx';
 import { ColorPicker } from '../components/ColorPicker.jsx';
+import { ModeGallery } from '../components/ModeGallery.jsx';
+import { ClickModePanel } from '../components/settings/ClickModePanel.jsx';
+import { MotionModePanel } from '../components/settings/MotionModePanel.jsx';
+import { FacesModePanel } from '../components/settings/FacesModePanel.jsx';
 import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
 import { withLoading } from '../components/hoc/withLoading.jsx';
 import { addRecentJob } from '../lib/recentJobs.js';
 import { useJobPolling } from '../hooks/useJobPolling.js';
 import { isValidColorHex, isValidThreshold, loadSettings } from '../lib/settings.js';
+import { isEnabled } from '../lib/featureFlags.js';
 
 const JobStatusPanelWithLoading = withLoading(JobStatusPanel);
 
@@ -48,6 +60,10 @@ export function VideoPreview() {
     }
     return loadSettings().defaultThreshold;
   });
+  const modesEnabled = isEnabled('modes');
+  const [selectedMode, setSelectedMode] = useState(modesEnabled ? 'color' : null);
+  const [box, setBox] = useState(null); // "x,y,w,h" for click mode
+
   const [jobId, setJobId] = useState(null);
   const [isSubmittingJob, setIsSubmittingJob] = useState(false);
 
@@ -59,7 +75,10 @@ export function VideoPreview() {
   async function handleProcessClick() {
     setIsSubmittingJob(true);
     try {
-      const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold);
+      const opts = selectedMode
+        ? { mode: selectedMode, ...(selectedMode === 'click' && box ? { box } : {}) }
+        : undefined;
+      const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold, opts);
       resetPoll();
       setJobId(startedJobId);
       addRecentJob({
@@ -67,6 +86,7 @@ export function VideoPreview() {
         jobId: startedJobId,
         targetColorHex,
         threshold,
+        ...(selectedMode ? { mode: selectedMode } : {}),
         startedAt: new Date().toISOString(),
       });
     } catch (error) {
@@ -88,32 +108,61 @@ export function VideoPreview() {
       <Typography variant="h4" component="h1" gutterBottom>
         {filename}
       </Typography>
+      {modesEnabled && (
+        <Box sx={{ mb: 1 }}>
+          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+            Tracking mode
+          </Typography>
+          <ModeGallery selectedModeId={selectedMode} onSelect={setSelectedMode} />
+        </Box>
+      )}
       <Paper variant="outlined" sx={{ p: 2, mb: 1 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'center' } }}>
-          <ColorPicker valueHex={targetColorHex} onChange={setTargetColorHex} />
-          <Box sx={{ flex: 1, minWidth: 200 }}>
-            <ThresholdSlider value={threshold} onChange={setThreshold} />
-          </Box>
+          {(!modesEnabled || selectedMode === 'color' || selectedMode === null) && (
+            <>
+              <ColorPicker valueHex={targetColorHex} onChange={setTargetColorHex} />
+              <Box sx={{ flex: 1, minWidth: 200 }}>
+                <ThresholdSlider value={threshold} onChange={setThreshold} />
+              </Box>
+            </>
+          )}
+          {modesEnabled && selectedMode === 'motion' && <MotionModePanel />}
+          {modesEnabled && selectedMode === 'faces' && <FacesModePanel />}
           <Button
             variant="contained"
             size="large"
             onClick={handleProcessClick}
             disabled={isSubmittingJob || isJobActive}
+            sx={{ ml: 'auto' }}
           >
             Process Video
           </Button>
         </Stack>
       </Paper>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>
-        Click the left frame to pick a color. Not sure what these settings do?{' '}
-        <Link component={RouterLink} to="/help" variant="caption">See Help</Link>
+        {(!modesEnabled || selectedMode === 'color' || selectedMode === null)
+          ? <>Click the left frame to pick a color. Not sure what these settings do?{' '}
+              <Link component={RouterLink} to="/help" variant="caption">See Help</Link></>
+          : selectedMode === 'click'
+            ? <>Drag a box on the frame below to mark the object to track.</>
+            : <>Click Process Video when ready.</>}
       </Typography>
-      <ThumbnailCanvas
-        thumbnailUrl={getThumbnailUrl(filename)}
-        targetColorHex={targetColorHex}
-        threshold={threshold}
-        onColorSample={setTargetColorHex}
-      />
+      {modesEnabled && selectedMode === 'click' ? (
+        <ClickModePanel
+          thumbnailUrl={getThumbnailUrl(filename)}
+          box={box}
+          onBoxChange={setBox}
+        />
+      ) : (
+        <ThumbnailCanvas
+          thumbnailUrl={getThumbnailUrl(filename)}
+          targetColorHex={targetColorHex}
+          threshold={threshold}
+          onColorSample={!modesEnabled || selectedMode === 'color' || selectedMode === null
+            ? setTargetColorHex
+            : undefined}
+        />
+      )}
       <Box sx={{ mt: 3 }}>
         <JobStatusPanelWithLoading
           loading={isSubmittingJob}

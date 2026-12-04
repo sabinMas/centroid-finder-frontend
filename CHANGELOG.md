@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `src/lib/export/parseTracksCsv.js`: `parseTracksCsv(text)` parses the tracks CSV format (header row, 11 columns); `trackToCsv(detections, trackId)` filters to one track and re-serializes.
 - `src/components/TrackResultsPanel.jsx`: fetches the summary JSON and renders label counts (chips), a track table (id, label, timestamps, frames, confidence), and per-track CSV export.
 - `src/components/JobStatusPanel.jsx`: when the job result is a track result (`isTrackResult`), renders `TrackResultsPanel` instead of the legacy download/export buttons.
+- `src/api/modes.js`: `getModes()` calls `GET /api/modes` and returns the catalog array; hidden behind the `modes` flag on the backend.
+- `src/components/ModeGallery.jsx`: fetches the mode catalog and renders one card per mode (name, description, speed badge, experimental chip); the selected card is outlined.
+- Mode gallery appears above the color controls on the preview page when the `modes` flag is on; Color mode keeps the existing picker and slider unchanged.
+- `startProcessingJob` in `src/api/process.js` now accepts an optional `opts` object (`mode`, `box`) and passes the right query params to the backend for color and click modes.
+- `src/components/BoxDrawCanvas.jsx`: drag-to-draw bounding box on a thumbnail canvas; reports the box in image pixels as "x,y,w,h" via `onBoxChange`.
+- `src/components/settings/ClickModePanel.jsx`: wraps `BoxDrawCanvas`; shown on the preview page when Click to track mode is selected.
+- `src/components/settings/MotionModePanel.jsx`: info panel for Motion mode (no user params in Phase 1).
+- `src/components/settings/FacesModePanel.jsx`: "Blur faces in output" toggle placeholder (wired in M3-B6).
+- VideoPreview shows the appropriate settings panel per mode: Click → `ClickModePanel`; Motion/Faces → inline panel; Color → unchanged picker + slider.
 
 ### Changed
 - CI now also runs on pull requests into and pushes to the `next` integration branch.
