@@ -35,3 +35,7 @@ dist-ssr
 *.sw?
 
 .claude
+
+# Downloaded or copied by `npm run setup:ml`, never committed
+public/models/
+public/ort/

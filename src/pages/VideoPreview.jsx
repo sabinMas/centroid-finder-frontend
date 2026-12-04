@@ -20,6 +20,7 @@ import { ThresholdSlider } from '../components/ThresholdSlider.jsx';
 import { ColorPicker } from '../components/ColorPicker.jsx';
 import { ModeGallery } from '../components/ModeGallery.jsx';
 import { ClickModePanel } from '../components/settings/ClickModePanel.jsx';
+import { FacesPreview } from '../components/FacesPreview.jsx';
 import { MotionModePanel } from '../components/settings/MotionModePanel.jsx';
 import { FacesModePanel } from '../components/settings/FacesModePanel.jsx';
 import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
@@ -153,6 +154,8 @@ export function VideoPreview() {
           box={box}
           onBoxChange={setBox}
         />
+      ) : modesEnabled && selectedMode === 'faces' && isEnabled('webgpu') ? (
+        <FacesPreview thumbnailUrl={getThumbnailUrl(filename)} />
       ) : (
         <ThumbnailCanvas
           thumbnailUrl={getThumbnailUrl(filename)}
