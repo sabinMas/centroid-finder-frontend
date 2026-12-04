@@ -1,7 +1,7 @@
 // Unit tests for src/lib/resultLink.js, the check applied before a result link becomes an href.
 
 import { expect } from 'chai';
-import { isSafeResultLink } from '../../src/lib/resultLink.js';
+import { isSafeResultLink, isTrackResult } from '../../src/lib/resultLink.js';
 
 const UUID = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 
@@ -44,6 +44,41 @@ describe('isSafeResultLink', () => {
   it('rejects values that are not strings', () => {
     for (const value of [undefined, null, 5, {}, [], true]) {
       expect(isSafeResultLink(value)).to.equal(false);
+    }
+  });
+});
+
+describe('isTrackResult', () => {
+  const UUID = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
+
+  it('accepts a valid { tracks, summary } object', () => {
+    expect(isTrackResult({
+      tracks: `/results/${UUID}.tracks.csv`,
+      summary: `/results/${UUID}.summary.json`,
+    })).to.equal(true);
+  });
+
+  it('rejects when tracks is a plain .csv (not .tracks.csv)', () => {
+    expect(isTrackResult({
+      tracks: `/results/${UUID}.csv`,
+      summary: `/results/${UUID}.summary.json`,
+    })).to.equal(false);
+  });
+
+  it('rejects when summary is missing', () => {
+    expect(isTrackResult({ tracks: `/results/${UUID}.tracks.csv` })).to.equal(false);
+  });
+
+  it('rejects an external URL in tracks', () => {
+    expect(isTrackResult({
+      tracks: `https://evil.com/${UUID}.tracks.csv`,
+      summary: `/results/${UUID}.summary.json`,
+    })).to.equal(false);
+  });
+
+  it('rejects non-object values', () => {
+    for (const value of [null, undefined, 'string', 42, []]) {
+      expect(isTrackResult(value)).to.equal(false);
     }
   });
 });

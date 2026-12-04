@@ -1,17 +1,19 @@
-// Shows the state of a backend processing job (in progress, done, or failed). When the job is
-// done it offers the original CSV download and the Export menu (JSON, TSV, PNG, see
-// src/components/export/ExportMenu.jsx).
+// Shows the state of a backend processing job (in progress, done, or failed).
+// When done: mode jobs (result is {tracks, summary}) show TrackResultsPanel; legacy jobs
+// (result is a plain CSV path) show the Download CSV button and ExportMenu.
 import { Alert, Button, LinearProgress, Stack } from '@mui/material';
 import { ExportMenu } from './export/ExportMenu.jsx';
-import { isSafeResultLink } from '../lib/resultLink.js';
+import { isSafeResultLink, isTrackResult } from '../lib/resultLink.js';
+import { TrackResultsPanel } from './TrackResultsPanel.jsx';
 
 /**
- * Displays the current status of a processing job, and a link to the result CSV plus the Export
- * menu once done. The link is only shown when it has the form /results/<uuid>.csv; anything
- * else is treated as a bad server response instead of being put in an href (and the Export menu
- * is not shown either, since it fetches that same link).
+ * Displays the current status of a processing job and the result when done.
  *
- * @param {{ status: 'processing' | 'done' | 'error' | null, result?: string, error?: string }} props
+ * @param {{
+ *   status: 'processing' | 'done' | 'error' | null,
+ *   result?: string | { tracks: string, summary: string },
+ *   error?: string,
+ * }} props
  */
 export function JobStatusPanel({ status, result, error }) {
   if (!status) return null;
@@ -29,6 +31,12 @@ export function JobStatusPanel({ status, result, error }) {
     return <Alert severity="error">{error || "The job failed, but the server did not say why."}</Alert>;
   }
 
+  // Mode job: result is { tracks, summary }
+  if (isTrackResult(result)) {
+    return <TrackResultsPanel result={result} />;
+  }
+
+  // Legacy job: result is a plain CSV path
   if (!isSafeResultLink(result)) {
     return <Alert severity="error">The server finished the job but sent an invalid result link.</Alert>;
   }
