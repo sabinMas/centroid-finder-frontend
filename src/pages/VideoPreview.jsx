@@ -4,7 +4,11 @@
 // (api/process.js) and watches its status.
 //
 // When the `modes` feature flag is on, a mode gallery appears above the color controls.
-// Selecting a mode other than 'color' hides the picker and slider (settings added in M1-F2).
+// Each mode shows a settings panel (M1-F2):
+//   color  — existing picker + slider + ThumbnailCanvas with color sampling
+//   click  — BoxDrawCanvas to draw the initial tracking box
+//   motion — info panel; thumbnail shown for reference
+//   faces  — "blur faces" toggle (placeholder, wired in M3-B6); thumbnail shown for reference
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container, Link, Paper, Stack, Typography } from '@mui/material';
@@ -15,6 +19,9 @@ import { ThumbnailCanvas } from '../components/ThumbnailCanvas.jsx';
 import { ThresholdSlider } from '../components/ThresholdSlider.jsx';
 import { ColorPicker } from '../components/ColorPicker.jsx';
 import { ModeGallery } from '../components/ModeGallery.jsx';
+import { ClickModePanel } from '../components/settings/ClickModePanel.jsx';
+import { MotionModePanel } from '../components/settings/MotionModePanel.jsx';
+import { FacesModePanel } from '../components/settings/FacesModePanel.jsx';
 import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
 import { withLoading } from '../components/hoc/withLoading.jsx';
 import { addRecentJob } from '../lib/recentJobs.js';
@@ -55,6 +62,7 @@ export function VideoPreview() {
   });
   const modesEnabled = isEnabled('modes');
   const [selectedMode, setSelectedMode] = useState(modesEnabled ? 'color' : null);
+  const [box, setBox] = useState(null); // "x,y,w,h" for click mode
 
   const [jobId, setJobId] = useState(null);
   const [isSubmittingJob, setIsSubmittingJob] = useState(false);
@@ -67,7 +75,9 @@ export function VideoPreview() {
   async function handleProcessClick() {
     setIsSubmittingJob(true);
     try {
-      const opts = selectedMode ? { mode: selectedMode } : undefined;
+      const opts = selectedMode
+        ? { mode: selectedMode, ...(selectedMode === 'click' && box ? { box } : {}) }
+        : undefined;
       const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold, opts);
       resetPoll();
       setJobId(startedJobId);
@@ -116,6 +126,8 @@ export function VideoPreview() {
               </Box>
             </>
           )}
+          {modesEnabled && selectedMode === 'motion' && <MotionModePanel />}
+          {modesEnabled && selectedMode === 'faces' && <FacesModePanel />}
           <Button
             variant="contained"
             size="large"
@@ -131,14 +143,26 @@ export function VideoPreview() {
         {(!modesEnabled || selectedMode === 'color' || selectedMode === null)
           ? <>Click the left frame to pick a color. Not sure what these settings do?{' '}
               <Link component={RouterLink} to="/help" variant="caption">See Help</Link></>
-          : <>Select a mode above, then click Process Video.</>}
+          : selectedMode === 'click'
+            ? <>Drag a box on the frame below to mark the object to track.</>
+            : <>Click Process Video when ready.</>}
       </Typography>
-      <ThumbnailCanvas
-        thumbnailUrl={getThumbnailUrl(filename)}
-        targetColorHex={targetColorHex}
-        threshold={threshold}
-        onColorSample={setTargetColorHex}
-      />
+      {modesEnabled && selectedMode === 'click' ? (
+        <ClickModePanel
+          thumbnailUrl={getThumbnailUrl(filename)}
+          box={box}
+          onBoxChange={setBox}
+        />
+      ) : (
+        <ThumbnailCanvas
+          thumbnailUrl={getThumbnailUrl(filename)}
+          targetColorHex={targetColorHex}
+          threshold={threshold}
+          onColorSample={!modesEnabled || selectedMode === 'color' || selectedMode === null
+            ? setTargetColorHex
+            : undefined}
+        />
+      )}
       <Box sx={{ mt: 3 }}>
         <JobStatusPanelWithLoading
           loading={isSubmittingJob}
