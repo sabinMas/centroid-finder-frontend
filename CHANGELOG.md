@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - `CHANGELOG.md`, `docs/BRANCHING.md` and the shared `CLAUDE.md`: branching, release and versioning policy for both partners and their agents.
+- `src/lib/resultLink.js`: `isTrackResult(result)` validates the `{ tracks, summary }` result object that mode jobs produce; `TRACKS_LINK_PATTERN` matches `/results/<uuid>.tracks.csv`.
+- `src/lib/export/parseTracksCsv.js`: `parseTracksCsv(text)` parses the tracks CSV format (header row, 11 columns); `trackToCsv(detections, trackId)` filters to one track and re-serializes.
+- `src/components/TrackResultsPanel.jsx`: fetches the summary JSON and renders label counts (chips), a track table (id, label, timestamps, frames, confidence), and per-track CSV export.
+- `src/components/JobStatusPanel.jsx`: when the job result is a track result (`isTrackResult`), renders `TrackResultsPanel` instead of the legacy download/export buttons.
 - `src/api/modes.js`: `getModes()` calls `GET /api/modes` and returns the catalog array; hidden behind the `modes` flag on the backend.
 - `src/components/ModeGallery.jsx`: fetches the mode catalog and renders one card per mode (name, description, speed badge, experimental chip); the selected card is outlined.
 - Mode gallery appears above the color controls on the preview page when the `modes` flag is on; Color mode keeps the existing picker and slider unchanged.
