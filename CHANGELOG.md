@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- `src/pages/VideoPreview.jsx`: Motion mode (and Faces without the `webgpu` flag) showed the Color mode's "click to pick color" and binarized views; they now show the plain first frame (`src/components/PlainFramePreview.jsx`).
+- `src/pages/VideoPreview.jsx`: Click to Track left Process Video enabled before a box was drawn, so the request was rejected with a 400; the button is now disabled until a box exists.
+- `src/components/TrackResultsPanel.jsx`: the results player was blank after a mode job. It read the video name from the summary's `video` field, which is an object (frame size and length), so it asked for `/videos/[object Object]` and got the app's HTML page. The page now passes the real file name down (`VideoPreview` to `JobStatusPanel` to `TrackResultsPanel`).
+- `tests/e2e/modePreview.spec.js`: covers all three fixes, in the modes-flag Playwright project.
+
 ## [0.7.0] - 2026-12-04
 
 Multi-mode tracking, phase 1: mode gallery, settings per mode (Color, Motion, Click to track, Faces), in-browser face preview, and a results player with boxes and track ids. The new modes need the backend `modes` flag (and `webgpu` for the face preview); with all flags off the app is the v0.6.0 app.

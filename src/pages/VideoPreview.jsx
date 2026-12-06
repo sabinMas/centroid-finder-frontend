@@ -7,8 +7,8 @@
 // Each mode shows a settings panel (M1-F2):
 //   color  — existing picker + slider + ThumbnailCanvas with color sampling
 //   click  — BoxDrawCanvas to draw the initial tracking box
-//   motion — info panel; thumbnail shown for reference
-//   faces  — "blur faces" toggle (placeholder, wired in M3-B6); thumbnail shown for reference
+//   motion — info panel; plain first frame shown for reference
+//   faces  — "blur faces" toggle (placeholder, wired in M3-B6); in-browser detection preview, or the plain frame
 import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Container, Link, Paper, Stack, Typography } from '@mui/material';
@@ -16,6 +16,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getThumbnailUrl } from '../api/thumbnail.js';
 import { startProcessingJob } from '../api/process.js';
 import { ThumbnailCanvas } from '../components/ThumbnailCanvas.jsx';
+import { PlainFramePreview } from '../components/PlainFramePreview.jsx';
 import { ThresholdSlider } from '../components/ThresholdSlider.jsx';
 import { ColorPicker } from '../components/ColorPicker.jsx';
 import { ModeGallery } from '../components/ModeGallery.jsx';
@@ -64,6 +65,9 @@ export function VideoPreview() {
   const modesEnabled = isEnabled('modes');
   const [selectedMode, setSelectedMode] = useState(modesEnabled ? 'color' : null);
   const [box, setBox] = useState(null); // "x,y,w,h" for click mode
+  const isColorMode = !modesEnabled || selectedMode === 'color' || selectedMode === null;
+  // Click mode cannot start without a box: the server rejects the job with a 400.
+  const isMissingBox = modesEnabled && selectedMode === 'click' && !box;
 
   const [jobId, setJobId] = useState(null);
   const [isSubmittingJob, setIsSubmittingJob] = useState(false);
@@ -119,7 +123,7 @@ export function VideoPreview() {
       )}
       <Paper variant="outlined" sx={{ p: 2, mb: 1 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'center' } }}>
-          {(!modesEnabled || selectedMode === 'color' || selectedMode === null) && (
+          {isColorMode && (
             <>
               <ColorPicker valueHex={targetColorHex} onChange={setTargetColorHex} />
               <Box sx={{ flex: 1, minWidth: 200 }}>
@@ -133,7 +137,7 @@ export function VideoPreview() {
             variant="contained"
             size="large"
             onClick={handleProcessClick}
-            disabled={isSubmittingJob || isJobActive}
+            disabled={isSubmittingJob || isJobActive || isMissingBox}
             sx={{ ml: 'auto' }}
           >
             Process Video
@@ -141,7 +145,7 @@ export function VideoPreview() {
         </Stack>
       </Paper>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>
-        {(!modesEnabled || selectedMode === 'color' || selectedMode === null)
+        {isColorMode
           ? <>Click the left frame to pick a color. Not sure what these settings do?{' '}
               <Link component={RouterLink} to="/help" variant="caption">See Help</Link></>
           : selectedMode === 'click'
@@ -156,15 +160,15 @@ export function VideoPreview() {
         />
       ) : modesEnabled && selectedMode === 'faces' && isEnabled('webgpu') ? (
         <FacesPreview thumbnailUrl={getThumbnailUrl(filename)} />
-      ) : (
+      ) : isColorMode ? (
         <ThumbnailCanvas
           thumbnailUrl={getThumbnailUrl(filename)}
           targetColorHex={targetColorHex}
           threshold={threshold}
-          onColorSample={!modesEnabled || selectedMode === 'color' || selectedMode === null
-            ? setTargetColorHex
-            : undefined}
+          onColorSample={setTargetColorHex}
         />
+      ) : (
+        <PlainFramePreview thumbnailUrl={getThumbnailUrl(filename)} />
       )}
       <Box sx={{ mt: 3 }}>
         <JobStatusPanelWithLoading
@@ -172,6 +176,7 @@ export function VideoPreview() {
           status={jobStatus?.status ?? null}
           result={jobStatus?.result}
           error={jobStatus?.error}
+          filename={filename}
         />
         {pollError && (
           <Box sx={{ mt: 2 }}>
