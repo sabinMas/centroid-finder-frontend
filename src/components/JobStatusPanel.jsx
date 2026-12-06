@@ -13,9 +13,11 @@ import { TrackResultsPanel } from './TrackResultsPanel.jsx';
  *   status: 'processing' | 'done' | 'error' | null,
  *   result?: string | { tracks: string, summary: string },
  *   error?: string,
+ *   filename?: string,
  * }} props
+ *   `filename` is the processed video, which the results player for a mode job plays back.
  */
-export function JobStatusPanel({ status, result, error }) {
+export function JobStatusPanel({ status, result, error, filename }) {
   if (!status) return null;
 
   if (status === 'processing') {
@@ -33,7 +35,7 @@ export function JobStatusPanel({ status, result, error }) {
 
   // Mode job: result is { tracks, summary }
   if (isTrackResult(result)) {
-    return <TrackResultsPanel result={result} />;
+    return <TrackResultsPanel result={result} filename={filename} />;
   }
 
   // Legacy job: result is a plain CSV path

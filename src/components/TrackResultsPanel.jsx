@@ -12,9 +12,11 @@ import { TRACKS_LINK_PATTERN } from '../lib/resultLink.js';
 import { ResultsPlayer } from './ResultsPlayer.jsx';
 
 /**
- * @param {{ result: { tracks: string, summary: string } }} props
+ * @param {{ result: { tracks: string, summary: string }, filename: string }} props
+ *   `filename` is the video that was processed. The player needs it to load the video from
+ *   `/videos/<filename>`; the summary's `video` field is the frame size and length, not a name.
  */
-export function TrackResultsPanel({ result }) {
+export function TrackResultsPanel({ result, filename }) {
   const [summary, setSummary] = useState(null);
   const [summaryError, setSummaryError] = useState(null);
 
@@ -75,9 +77,9 @@ export function TrackResultsPanel({ result }) {
         </Box>
       )}
 
-      {summary && summary.video && (
+      {summary && filename && (
         <ResultsPlayer
-          filename={summary.video}
+          filename={filename}
           tracksUrl={result.tracks}
           videoWidth={summary.params?.width}
           videoHeight={summary.params?.height}

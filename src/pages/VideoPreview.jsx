@@ -176,6 +176,7 @@ export function VideoPreview() {
           status={jobStatus?.status ?? null}
           result={jobStatus?.result}
           error={jobStatus?.error}
+          filename={filename}
         />
         {pollError && (
           <Box sx={{ mt: 2 }}>
