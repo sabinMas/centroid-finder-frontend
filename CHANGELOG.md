@@ -17,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `src/lib/resultLink.js`: exports `ANNOTATED_LINK_PATTERN` and `isTrackResult` now accepts the optional `annotated` field (`"/results/<uuid>.annotated.mp4"` or `null`).
 - `src/api/process.js`: `startProcessingJob` accepts `classes` (string[]) and `confidence` (number) in opts for the objects mode.
 
+### Changed
+- `TASKS-next.md` and `docs/planning/nextBacklog.md`: the LiDAR Phase 0 tasks (D-M1, D-B1, D-B2, D-B3, D-B4) moved from `v0.7.0` to `v0.8.0`. They wait on Mason's iPhone sample clips and on the depth bundle reader, so `v0.7.0` ships without LiDAR.
+
 ### Fixed
 - `src/pages/VideoPreview.jsx`: Motion mode (and Faces without the `webgpu` flag) showed the Color mode's "click to pick color" and binarized views; they now show the plain first frame (`src/components/PlainFramePreview.jsx`).
 - `src/pages/VideoPreview.jsx`: Click to Track left Process Video enabled before a box was drawn, so the request was rejected with a 400; the button is now disabled until a box exists.
