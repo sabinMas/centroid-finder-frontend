@@ -77,7 +77,7 @@ export function ModeGallery({ selectedModeId, onSelect }) {
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, minHeight: 36 }}>
                   {mode.description}
                 </Typography>
-                <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
                   <Chip
                     label={mode.speed}
                     size="small"

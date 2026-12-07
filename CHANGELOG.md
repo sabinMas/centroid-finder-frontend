@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `src/pages/VideoPreview.jsx`: Click to Track left Process Video enabled before a box was drawn, so the request was rejected with a 400; the button is now disabled until a box exists.
 - `src/components/TrackResultsPanel.jsx`: the results player was blank after a mode job. It read the video name from the summary's `video` field, which is an object (frame size and length), so it asked for `/videos/[object Object]` and got the app's HTML page. The page now passes the real file name down (`VideoPreview` to `JobStatusPanel` to `TrackResultsPanel`).
 - `tests/e2e/modePreview.spec.js`: covers all three fixes, in the modes-flag Playwright project.
+- `src/components/ModeGallery.jsx`: the chips under each mode card passed `flexWrap` to MUI's `Stack` as a prop, which MUI 9 no longer treats as a style, so React logged "does not recognize the `flexWrap` prop on a DOM element" every time the gallery rendered. It is now in `sx`; the chips wrap as before. A Playwright test fails on any such React warning from the gallery.
 
 ## [0.7.0] - 2026-12-04
 
