@@ -195,6 +195,24 @@ describe('api endpoints', () => {
       await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'click', box: '10,20,50,80' });
       expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=click&box=10%2C20%2C50%2C80');
     });
+
+    it('with mode=objects sends the classes as one comma list and the confidence, not targetColor or threshold', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'objects', classes: ['person', 'traffic light'], confidence: 0.55 });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=objects&classes=person%2Ctraffic+light&confidence=0.55');
+    });
+
+    it('with mode=objects and no classes chosen sends no classes parameter (the server then uses every class)', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'objects', classes: [], confidence: 0.4 });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=objects&confidence=0.4');
+    });
+
+    it('with mode=objects and no settings at all sends only the mode', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'objects' });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=objects');
+    });
   });
 
   describe('getModes', () => {

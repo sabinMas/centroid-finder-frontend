@@ -1,7 +1,7 @@
 // Settings panel for the "Objects" mode (RF-DETR, 80 COCO classes).
 // Renders a class-filter Autocomplete (optional, multi-select from the 80 COCO names)
 // and a confidence slider (optional, 0.01–1.0, default 0.4).
-import { Autocomplete, Box, Chip, Slider, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Slider, TextField, Typography } from '@mui/material';
 
 /** The 80 COCO class names the RF-DETR model recognises. Must stay in sync with CocoClasses.java. */
 export const COCO_CLASSES = [
@@ -42,16 +42,11 @@ export function ObjectsModePanel({ classes, confidence, onClassesChange, onConfi
         </Typography>
         <Autocomplete
           multiple
+          size="small"
           options={COCO_CLASSES}
           value={classes}
           onChange={function handleClassChange(_event, newValue) {
             onClassesChange(newValue);
-          }}
-          renderTags={function renderTags(value, getTagProps) {
-            return value.map(function renderTag(option, index) {
-              const { key, ...tagProps } = getTagProps({ index });
-              return <Chip key={key} label={option} size="small" {...tagProps} />;
-            });
           }}
           renderInput={function renderInput(params) {
             return (
