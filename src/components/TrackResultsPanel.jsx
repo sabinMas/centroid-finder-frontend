@@ -115,6 +115,30 @@ export function TrackResultsPanel({ result, filename }) {
             </Box>
           )}
 
+          {summary.crossings && (
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="subtitle2" gutterBottom>Line crossings</Typography>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1 }}>
+                <Chip label={`→ left-to-right: ${summary.crossings.left_to_right}`} size="small" color="primary" variant="outlined" />
+                <Chip label={`← right-to-left: ${summary.crossings.right_to_left}`} size="small" color="secondary" variant="outlined" />
+              </Box>
+              {summary.crossings.by_label && Object.keys(summary.crossings.by_label).length > 0 && (
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  {Object.entries(summary.crossings.by_label).map(function renderByLabel([label, counts]) {
+                    return (
+                      <Chip
+                        key={label}
+                        label={`${label}: ${counts.left_to_right}→ / ${counts.right_to_left}←`}
+                        size="small"
+                        variant="outlined"
+                      />
+                    );
+                  })}
+                </Box>
+              )}
+            </Box>
+          )}
+
           {summary.tracks && summary.tracks.length > 0 && (
             <Table size="small">
               <TableHead>

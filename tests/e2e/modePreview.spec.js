@@ -14,6 +14,7 @@ const MODES = [
   { id: 'click', name: 'Click to Track', description: 'Tracks a boxed object.', speed: 'medium', experimental: true, license: 'Apache-2.0', params: [] },
   { id: 'objects', name: 'Objects', description: 'Tracks everyday objects.', speed: 'slow', experimental: true, license: 'Apache-2.0', params: [] },
   { id: 'animals', name: 'Animals', description: 'Tracks animals.', speed: 'slow', experimental: true, license: 'Apache-2.0', params: [] },
+  { id: 'cars', name: 'Cars', description: 'Detects vehicles.', speed: 'slow', experimental: true, license: 'Apache-2.0', params: [] },
 ];
 
 // Tall enough that the whole first frame is on screen: mouse drags outside the viewport never reach the page.
@@ -244,4 +245,108 @@ test('a finished job without an annotated video shows no annotated section', asy
 
   await expect(page.locator('video[src="/videos/clip.mp4"]')).toHaveCount(1);
   await expect(page.getByText('Annotated video')).toHaveCount(0);
+});
+
+// ---- Cars mode: confidence slider, optional line draw, crossings in results ----
+
+const CARS_JOB_ID = 'c1a2b3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+
+async function mockCarsJob(page) {
+  const started = [];
+  await page.route('**/process/clip.mp4*', function startJob(route) {
+    started.push(route.request().url());
+    route.fulfill({ status: 202, json: { jobId: CARS_JOB_ID } });
+  });
+  await page.route(`**/process/${CARS_JOB_ID}/status`, function stillRunning(route) {
+    route.fulfill({ json: { status: 'processing' } });
+  });
+  return started;
+}
+
+test('Cars mode shows a confidence slider and no class filter', async ({ page }) => {
+  await mockCarsJob(page);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Cars' }).click();
+  await expect(page.getByRole('slider', { name: 'Confidence threshold' })).toBeVisible();
+  await expect(page.getByLabel('Filter by class (optional)')).toHaveCount(0);
+  await expect(page.getByText('Original (click to pick color)')).toHaveCount(0);
+});
+
+test('Cars mode without a line sends mode and confidence, no line param', async ({ page }) => {
+  const started = await mockCarsJob(page);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Cars' }).click();
+  await page.getByRole('button', { name: /process video/i }).click();
+  await expect.poll(function startedCount() { return started.length; }).toBe(1);
+
+  const params = new URL(started[0]).searchParams;
+  expect(params.get('mode')).toBe('cars');
+  expect(params.has('line')).toBe(false);
+  expect(params.get('confidence')).toBe('0.4');
+});
+
+test('Cars mode with a drawn line sends the line param', async ({ page }) => {
+  const started = await mockCarsJob(page);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Cars' }).click();
+
+  // Wait for the canvas to load the fixture image (width changes from default 300 to 160).
+  const canvas = page.locator('canvas').first();
+  await expect.poll(function canvasWidth() {
+    return canvas.evaluate(function readWidth(el) { return el.width; });
+  }).toBe(160);
+
+  const area = await canvas.boundingBox();
+  await page.mouse.move(area.x + area.width * 0.1, area.y + area.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width * 0.9, area.y + area.height * 0.5, { steps: 10 });
+  await page.mouse.up();
+
+  await page.getByRole('button', { name: /process video/i }).click();
+  await expect.poll(function startedCount() { return started.length; }).toBe(1);
+
+  const params = new URL(started[0]).searchParams;
+  expect(params.get('mode')).toBe('cars');
+  expect(params.has('line')).toBe(true);
+  // Line should be four comma-separated integers.
+  expect(params.get('line')).toMatch(/^\d+,\d+,\d+,\d+$/);
+});
+
+test('Cars mode results show line crossings when summary has them', async ({ page }) => {
+  const crossings = {
+    line: '10,60,150,60',
+    left_to_right: 3,
+    right_to_left: 1,
+    by_label: { car: { left_to_right: 2, right_to_left: 1 }, truck: { left_to_right: 1, right_to_left: 0 } },
+  };
+  const summary = {
+    version: 1, mode: 'cars', params: { confidence: 0.4, line: '10,60,150,60' },
+    video: { width: 160, height: 120, duration: 3.39 },
+    sampling: { fps: 10, frames_sampled: 34 },
+    tracks: [{ id: 1, label: 'car', first_seen: 0.5, last_seen: 3.3, frames: 29, avg_confidence: 0.9 }],
+    counts: { car: 1 }, crossings, backend: 'cpu', annotated_video: null,
+  };
+  await page.route('**/process/clip.mp4*', function startJob(route) {
+    route.fulfill({ status: 202, json: { jobId: CARS_JOB_ID } });
+  });
+  await page.route(`**/process/${CARS_JOB_ID}/status`, function jobIsDone(route) {
+    route.fulfill({ json: { status: 'done', result: {
+      tracks: `/results/${CARS_JOB_ID}.tracks.csv`, summary: `/results/${CARS_JOB_ID}.summary.json`,
+    } } });
+  });
+  await page.route(`**/results/${CARS_JOB_ID}.summary.json`, function sendSummary(route) { route.fulfill({ json: summary }); });
+  await page.route(`**/results/${CARS_JOB_ID}.tracks.csv`, function sendTracks(route) {
+    route.fulfill({ contentType: 'text/csv', body: 'timestamp,frame,track_id,label,confidence,x,y,box_x,box_y,box_w,box_h\n0.50,5,1,car,0.90,80,60,40,30,80,60\n' });
+  });
+
+  await page.goto('/preview/clip.mp4');
+  await page.getByRole('button', { name: 'Cars' }).click();
+  await page.getByRole('button', { name: /process video/i }).click();
+
+  await expect(page.getByText('Line crossings')).toBeVisible();
+  await expect(page.getByText(/left-to-right: 3/)).toBeVisible();
+  await expect(page.getByText(/right-to-left: 1/)).toBeVisible();
 });
