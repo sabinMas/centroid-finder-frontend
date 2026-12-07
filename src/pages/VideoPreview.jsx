@@ -25,6 +25,7 @@ import { FacesPreview } from '../components/FacesPreview.jsx';
 import { MotionModePanel } from '../components/settings/MotionModePanel.jsx';
 import { FacesModePanel } from '../components/settings/FacesModePanel.jsx';
 import { ObjectsModePanel, CONFIDENCE_DEFAULT } from '../components/settings/ObjectsModePanel.jsx';
+import { AnimalsModePanel } from '../components/settings/AnimalsModePanel.jsx';
 import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
 import { withLoading } from '../components/hoc/withLoading.jsx';
 import { addRecentJob } from '../lib/recentJobs.js';
@@ -68,6 +69,7 @@ export function VideoPreview() {
   const [box, setBox] = useState(null); // "x,y,w,h" for click mode
   const [objectsClasses, setObjectsClasses] = useState([]); // [] = all 80 classes
   const [objectsConfidence, setObjectsConfidence] = useState(CONFIDENCE_DEFAULT);
+  const [animalsConfidence, setAnimalsConfidence] = useState(CONFIDENCE_DEFAULT);
   const isColorMode = !modesEnabled || selectedMode === 'color' || selectedMode === null;
   // Click mode cannot start without a box: the server rejects the job with a 400.
   const isMissingBox = modesEnabled && selectedMode === 'click' && !box;
@@ -88,6 +90,7 @@ export function VideoPreview() {
             mode: selectedMode,
             ...(selectedMode === 'click' && box ? { box } : {}),
             ...(selectedMode === 'objects' ? { classes: objectsClasses, confidence: objectsConfidence } : {}),
+            ...(selectedMode === 'animals' ? { confidence: animalsConfidence } : {}),
           }
         : undefined;
       const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold, opts);
@@ -146,6 +149,12 @@ export function VideoPreview() {
               confidence={objectsConfidence}
               onClassesChange={setObjectsClasses}
               onConfidenceChange={setObjectsConfidence}
+            />
+          )}
+          {modesEnabled && selectedMode === 'animals' && (
+            <AnimalsModePanel
+              confidence={animalsConfidence}
+              onConfidenceChange={setAnimalsConfidence}
             />
           )}
           <Button

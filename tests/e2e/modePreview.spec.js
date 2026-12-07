@@ -13,6 +13,7 @@ const MODES = [
   { id: 'motion', name: 'Motion', description: 'Tracks movement.', speed: 'medium', experimental: true, license: 'Apache-2.0', params: [] },
   { id: 'click', name: 'Click to Track', description: 'Tracks a boxed object.', speed: 'medium', experimental: true, license: 'Apache-2.0', params: [] },
   { id: 'objects', name: 'Objects', description: 'Tracks everyday objects.', speed: 'slow', experimental: true, license: 'Apache-2.0', params: [] },
+  { id: 'animals', name: 'Animals', description: 'Tracks animals.', speed: 'slow', experimental: true, license: 'Apache-2.0', params: [] },
 ];
 
 // Tall enough that the whole first frame is on screen: mouse drags outside the viewport never reach the page.
@@ -153,6 +154,48 @@ test('Objects mode with no class chosen sends no classes and the default confide
   expect(params.get('mode')).toBe('objects');
   expect(params.has('classes')).toBe(false);
   expect(params.get('confidence')).toBe('0.4');
+});
+
+// ---- Animals mode: a confidence slider and the fixed list of animals ----
+
+test('Animals mode lists the ten animals, has no class filter, and sends only the chosen confidence', async ({ page }) => {
+  const started = await mockObjectsJob(page);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Animals' }).click();
+  await expect(page.getByText(/bird, cat, dog, horse, sheep, cow, elephant, bear, zebra, giraffe/)).toBeVisible();
+  await expect(page.getByLabel('Filter by class (optional)')).toHaveCount(0);
+  await expect(page.getByText('Original (click to pick color)')).toHaveCount(0);
+
+  const slider = page.getByRole('slider', { name: 'Confidence threshold' });
+  await slider.focus();
+  await slider.press('Home');
+  for (let i = 0; i < 9; i++) await slider.press('ArrowRight');
+  await expect(page.getByText('Confidence threshold:')).toContainText('0.10');
+
+  await page.getByRole('button', { name: /process video/i }).click();
+  await expect.poll(function startedCount() { return started.length; }).toBe(1);
+
+  const params = new URL(started[0]).searchParams;
+  expect(params.get('mode')).toBe('animals');
+  expect(params.get('confidence')).toBe('0.1');
+  expect(params.has('classes') || params.has('targetColor') || params.has('threshold')).toBe(false);
+});
+
+test('Animals mode keeps its own confidence, separate from the Objects mode', async ({ page }) => {
+  const started = await mockObjectsJob(page);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Objects' }).click();
+  const objectsSlider = page.getByRole('slider', { name: 'Confidence threshold' });
+  await objectsSlider.focus();
+  await objectsSlider.press('Home');
+
+  await page.getByRole('button', { name: 'Animals' }).click();
+  await page.getByRole('button', { name: /process video/i }).click();
+  await expect.poll(function startedCount() { return started.length; }).toBe(1);
+
+  expect(new URL(started[0]).searchParams.get('confidence')).toBe('0.4');
 });
 
 // ---- the annotated video in the results ----

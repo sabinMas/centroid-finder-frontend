@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- `src/components/settings/AnimalsModePanel.jsx`: settings panel for the Animals mode — a confidence slider only (class list is fixed to ten COCO animals in the processor).
 - `src/components/settings/ObjectsModePanel.jsx`: settings panel for the Objects mode — a multi-select Autocomplete for filtering by COCO class and a confidence slider (0.01–1.0, default 0.4).
 - `src/components/TrackResultsPanel.jsx`: plays `result.annotated` (the pre-annotated MP4 written by the processor) when the server returns a non-null annotated path.
 - `src/lib/resultLink.js`: exports `ANNOTATED_LINK_PATTERN` and `isTrackResult` now accepts the optional `annotated` field (`"/results/<uuid>.annotated.mp4"` or `null`).
