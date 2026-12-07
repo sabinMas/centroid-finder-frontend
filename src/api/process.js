@@ -10,16 +10,19 @@ import { fetchJson } from './client.js';
  * @param {string} filename - the video's filename
  * @param {string} targetColorHex - 6-digit hex color without "#" (color mode)
  * @param {number} threshold - binarization threshold (color mode)
- * @param {{ mode?: string, box?: string }} [opts] - optional mode and mode-specific params
+ * @param {{ mode?: string, box?: string, classes?: string[], confidence?: number }} [opts]
  * @returns {Promise<{jobId: string}>} the created job's id
  */
 export function startProcessingJob(filename, targetColorHex, threshold, opts = {}) {
-  const { mode, box } = opts;
+  const { mode, box, classes, confidence } = opts;
   const params = new URLSearchParams();
   if (mode) {
     params.set('mode', mode);
     if (mode === 'click' && box) {
       params.set('box', box);
+    } else if (mode === 'objects') {
+      if (classes && classes.length > 0) params.set('classes', classes.join(','));
+      if (confidence !== undefined) params.set('confidence', String(confidence));
     } else {
       params.set('targetColor', targetColorHex);
       params.set('threshold', String(threshold));
