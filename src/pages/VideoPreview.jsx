@@ -26,6 +26,7 @@ import { MotionModePanel } from '../components/settings/MotionModePanel.jsx';
 import { FacesModePanel } from '../components/settings/FacesModePanel.jsx';
 import { ObjectsModePanel, CONFIDENCE_DEFAULT } from '../components/settings/ObjectsModePanel.jsx';
 import { AnimalsModePanel } from '../components/settings/AnimalsModePanel.jsx';
+import { CarsModePanel } from '../components/settings/CarsModePanel.jsx';
 import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
 import { withLoading } from '../components/hoc/withLoading.jsx';
 import { addRecentJob } from '../lib/recentJobs.js';
@@ -70,6 +71,8 @@ export function VideoPreview() {
   const [objectsClasses, setObjectsClasses] = useState([]); // [] = all 80 classes
   const [objectsConfidence, setObjectsConfidence] = useState(CONFIDENCE_DEFAULT);
   const [animalsConfidence, setAnimalsConfidence] = useState(CONFIDENCE_DEFAULT);
+  const [carsConfidence, setCarsConfidence] = useState(CONFIDENCE_DEFAULT);
+  const [carsLine, setCarsLine] = useState(null); // "x1,y1,x2,y2" or null
   const isColorMode = !modesEnabled || selectedMode === 'color' || selectedMode === null;
   // Click mode cannot start without a box: the server rejects the job with a 400.
   const isMissingBox = modesEnabled && selectedMode === 'click' && !box;
@@ -91,6 +94,7 @@ export function VideoPreview() {
             ...(selectedMode === 'click' && box ? { box } : {}),
             ...(selectedMode === 'objects' ? { classes: objectsClasses, confidence: objectsConfidence } : {}),
             ...(selectedMode === 'animals' ? { confidence: animalsConfidence } : {}),
+            ...(selectedMode === 'cars' ? { confidence: carsConfidence, ...(carsLine ? { line: carsLine } : {}) } : {}),
           }
         : undefined;
       const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold, opts);
@@ -157,6 +161,15 @@ export function VideoPreview() {
               onConfidenceChange={setAnimalsConfidence}
             />
           )}
+          {modesEnabled && selectedMode === 'cars' && (
+            <CarsModePanel
+              thumbnailUrl={getThumbnailUrl(filename)}
+              confidence={carsConfidence}
+              line={carsLine}
+              onConfidenceChange={setCarsConfidence}
+              onLineChange={setCarsLine}
+            />
+          )}
           <Button
             variant="contained"
             size="large"
@@ -174,7 +187,9 @@ export function VideoPreview() {
               <Link component={RouterLink} to="/help" variant="caption">See Help</Link></>
           : selectedMode === 'click'
             ? <>Drag a box on the frame below to mark the object to track.</>
-            : <>Click Process Video when ready.</>}
+            : selectedMode === 'cars'
+              ? <>Draw a counting line in the panel above, or click Process Video without one.</>
+              : <>Click Process Video when ready.</>}
       </Typography>
       {modesEnabled && selectedMode === 'click' ? (
         <ClickModePanel

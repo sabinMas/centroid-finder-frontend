@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- `src/components/settings/CarsModePanel.jsx`: settings panel for the Cars mode — a confidence slider and an optional counting-line draw canvas (`LineDrawCanvas`).
+- `src/components/LineDrawCanvas.jsx`: click-drag canvas that draws a counting line on the first frame and reports it as `"x1,y1,x2,y2"` in image pixels; arrowhead shows crossing direction.
+- `src/components/TrackResultsPanel.jsx`: shows `summary.crossings` (total left-to-right, right-to-left, and per-label breakdown) when the Cars processor returns crossing counts.
+- `src/api/process.js`: `startProcessingJob` now forwards `line` for cars mode.
 - `src/components/settings/AnimalsModePanel.jsx`: settings panel for the Animals mode — a confidence slider only (class list is fixed to ten COCO animals in the processor).
 - `src/components/settings/ObjectsModePanel.jsx`: settings panel for the Objects mode — a multi-select Autocomplete for filtering by COCO class and a confidence slider (0.01–1.0, default 0.4).
 - `src/components/TrackResultsPanel.jsx`: plays `result.annotated` (the pre-annotated MP4 written by the processor) when the server returns a non-null annotated path.
