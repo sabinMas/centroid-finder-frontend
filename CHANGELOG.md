@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
+Multi-mode tracking, phase 1: mode gallery, settings per mode (Color, Motion, Click to track, Faces, Objects, Animals, Cars), in-browser face preview, and a results player with boxes and track ids. The new modes need the backend `modes` flag (and `webgpu` for the face preview); with all flags off the app is the v0.6.0 app.
+
 ### Added
 - `src/components/settings/CarsModePanel.jsx`: settings panel for the Cars mode — a confidence slider and an optional counting-line draw canvas (`LineDrawCanvas`).
 - `src/components/LineDrawCanvas.jsx`: click-drag canvas that draws a counting line on the first frame and reports it as `"x1,y1,x2,y2"` in image pixels; arrowhead shows crossing direction.
@@ -16,22 +20,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `src/components/TrackResultsPanel.jsx`: plays `result.annotated` (the pre-annotated MP4 written by the processor) when the server returns a non-null annotated path.
 - `src/lib/resultLink.js`: exports `ANNOTATED_LINK_PATTERN` and `isTrackResult` now accepts the optional `annotated` field (`"/results/<uuid>.annotated.mp4"` or `null`).
 - `src/api/process.js`: `startProcessingJob` accepts `classes` (string[]) and `confidence` (number) in opts for the objects mode.
-
-### Changed
-- `TASKS-next.md` and `docs/planning/nextBacklog.md`: the LiDAR Phase 0 tasks (D-M1, D-B1, D-B2, D-B3, D-B4) moved from `v0.7.0` to `v0.8.0`. They wait on Mason's iPhone sample clips and on the depth bundle reader, so `v0.7.0` ships without LiDAR.
-
-### Fixed
-- `src/pages/VideoPreview.jsx`: Motion mode (and Faces without the `webgpu` flag) showed the Color mode's "click to pick color" and binarized views; they now show the plain first frame (`src/components/PlainFramePreview.jsx`).
-- `src/pages/VideoPreview.jsx`: Click to Track left Process Video enabled before a box was drawn, so the request was rejected with a 400; the button is now disabled until a box exists.
-- `src/components/TrackResultsPanel.jsx`: the results player was blank after a mode job. It read the video name from the summary's `video` field, which is an object (frame size and length), so it asked for `/videos/[object Object]` and got the app's HTML page. The page now passes the real file name down (`VideoPreview` to `JobStatusPanel` to `TrackResultsPanel`).
-- `tests/e2e/modePreview.spec.js`: covers all three fixes, in the modes-flag Playwright project.
-- `src/components/ModeGallery.jsx`: the chips under each mode card passed `flexWrap` to MUI's `Stack` as a prop, which MUI 9 no longer treats as a style, so React logged "does not recognize the `flexWrap` prop on a DOM element" every time the gallery rendered. It is now in `sx`; the chips wrap as before. A Playwright test fails on any such React warning from the gallery.
-
-## [0.7.0] - 2026-12-04
-
-Multi-mode tracking, phase 1: mode gallery, settings per mode (Color, Motion, Click to track, Faces), in-browser face preview, and a results player with boxes and track ids. The new modes need the backend `modes` flag (and `webgpu` for the face preview); with all flags off the app is the v0.6.0 app.
-
-### Added
 - `src/components/ResultsPlayer.jsx`: video player with a canvas overlay that draws bounding boxes and track ids synced to the timestamps in the tracks CSV; each track id gets a stable colour.
 - `vite.config.js`: added a `^/videos/.+` proxy entry so the dev server forwards `<video src="/videos/…">` to the Express backend (a plain `/videos` entry would also catch the app's own Video Chooser route).
 - `CHANGELOG.md`, `docs/BRANCHING.md` and the shared `CLAUDE.md`: branching, release and versioning policy for both partners and their agents.
@@ -51,7 +39,15 @@ Multi-mode tracking, phase 1: mode gallery, settings per mode (Color, Motion, Cl
 - In-browser face detection preview (behind the `webgpu` flag, with the `modes` flag on): in Faces mode the first frame is shown with a box around each face, found by the YuNet model running in the visitor's browser through `onnxruntime-web` (WebGPU when available, WebAssembly on the CPU otherwise). The frame is not uploaded. New dependency `onnxruntime-web` (MIT). `npm run setup:ml` copies the ONNX Runtime WebAssembly file and downloads the model into `public/` (gitignored).
 
 ### Changed
+- `TASKS-next.md` and `docs/planning/nextBacklog.md`: the LiDAR Phase 0 tasks (D-M1, D-B1, D-B2, D-B3, D-B4) moved from `v0.7.0` to `v0.8.0`. They wait on Mason's iPhone sample clips and on the depth bundle reader, so `v0.7.0` ships without LiDAR.
 - CI now also runs on pull requests into and pushes to the `next` integration branch.
+
+### Fixed
+- `src/pages/VideoPreview.jsx`: Motion mode (and Faces without the `webgpu` flag) showed the Color mode's "click to pick color" and binarized views; they now show the plain first frame (`src/components/PlainFramePreview.jsx`).
+- `src/pages/VideoPreview.jsx`: Click to Track left Process Video enabled before a box was drawn, so the request was rejected with a 400; the button is now disabled until a box exists.
+- `src/components/TrackResultsPanel.jsx`: the results player was blank after a mode job. It read the video name from the summary's `video` field, which is an object (frame size and length), so it asked for `/videos/[object Object]` and got the app's HTML page. The page now passes the real file name down (`VideoPreview` to `JobStatusPanel` to `TrackResultsPanel`).
+- `tests/e2e/modePreview.spec.js`: covers all three fixes, in the modes-flag Playwright project.
+- `src/components/ModeGallery.jsx`: the chips under each mode card passed `flexWrap` to MUI's `Stack` as a prop, which MUI 9 no longer treats as a style, so React logged "does not recognize the `flexWrap` prop on a DOM element" every time the gallery rendered. It is now in `sx`; the chips wrap as before. A Playwright test fails on any such React warning from the gallery.
 
 ## Before v0.6.0
 
