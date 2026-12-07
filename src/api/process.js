@@ -23,6 +23,8 @@ export function startProcessingJob(filename, targetColorHex, threshold, opts = {
     } else if (mode === 'objects') {
       if (classes && classes.length > 0) params.set('classes', classes.join(','));
       if (confidence !== undefined) params.set('confidence', String(confidence));
+    } else if (mode === 'animals') {
+      if (confidence !== undefined) params.set('confidence', String(confidence));
     } else {
       params.set('targetColor', targetColorHex);
       params.set('threshold', String(threshold));
