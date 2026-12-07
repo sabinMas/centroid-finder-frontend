@@ -12,7 +12,7 @@ import { TRACKS_LINK_PATTERN } from '../lib/resultLink.js';
 import { ResultsPlayer } from './ResultsPlayer.jsx';
 
 /**
- * @param {{ result: { tracks: string, summary: string }, filename: string }} props
+ * @param {{ result: { tracks: string, summary: string, annotated?: string | null }, filename: string }} props
  *   `filename` is the video that was processed. The player needs it to load the video from
  *   `/videos/<filename>`; the summary's `video` field is the frame size and length, not a name.
  */
@@ -74,6 +74,18 @@ export function TrackResultsPanel({ result, filename }) {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
           <CircularProgress size={16} />
           <Typography variant="body2" color="text.secondary">Loading summary…</Typography>
+        </Box>
+      )}
+
+      {result.annotated && (
+        <Box sx={{ mb: 2 }}>
+          <Typography variant="subtitle2" gutterBottom>Annotated video</Typography>
+          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+          <video
+            src={result.annotated}
+            controls
+            style={{ display: 'block', width: '100%', maxHeight: '60vh', background: '#000' }}
+          />
         </Box>
       )}
 

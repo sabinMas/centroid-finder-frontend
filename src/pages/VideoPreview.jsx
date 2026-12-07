@@ -24,6 +24,7 @@ import { ClickModePanel } from '../components/settings/ClickModePanel.jsx';
 import { FacesPreview } from '../components/FacesPreview.jsx';
 import { MotionModePanel } from '../components/settings/MotionModePanel.jsx';
 import { FacesModePanel } from '../components/settings/FacesModePanel.jsx';
+import { ObjectsModePanel, CONFIDENCE_DEFAULT } from '../components/settings/ObjectsModePanel.jsx';
 import { JobStatusPanel } from '../components/JobStatusPanel.jsx';
 import { withLoading } from '../components/hoc/withLoading.jsx';
 import { addRecentJob } from '../lib/recentJobs.js';
@@ -65,6 +66,8 @@ export function VideoPreview() {
   const modesEnabled = isEnabled('modes');
   const [selectedMode, setSelectedMode] = useState(modesEnabled ? 'color' : null);
   const [box, setBox] = useState(null); // "x,y,w,h" for click mode
+  const [objectsClasses, setObjectsClasses] = useState([]); // [] = all 80 classes
+  const [objectsConfidence, setObjectsConfidence] = useState(CONFIDENCE_DEFAULT);
   const isColorMode = !modesEnabled || selectedMode === 'color' || selectedMode === null;
   // Click mode cannot start without a box: the server rejects the job with a 400.
   const isMissingBox = modesEnabled && selectedMode === 'click' && !box;
@@ -81,7 +84,11 @@ export function VideoPreview() {
     setIsSubmittingJob(true);
     try {
       const opts = selectedMode
-        ? { mode: selectedMode, ...(selectedMode === 'click' && box ? { box } : {}) }
+        ? {
+            mode: selectedMode,
+            ...(selectedMode === 'click' && box ? { box } : {}),
+            ...(selectedMode === 'objects' ? { classes: objectsClasses, confidence: objectsConfidence } : {}),
+          }
         : undefined;
       const { jobId: startedJobId } = await startProcessingJob(filename, targetColorHex, threshold, opts);
       resetPoll();
@@ -133,6 +140,14 @@ export function VideoPreview() {
           )}
           {modesEnabled && selectedMode === 'motion' && <MotionModePanel />}
           {modesEnabled && selectedMode === 'faces' && <FacesModePanel />}
+          {modesEnabled && selectedMode === 'objects' && (
+            <ObjectsModePanel
+              classes={objectsClasses}
+              confidence={objectsConfidence}
+              onClassesChange={setObjectsClasses}
+              onConfidenceChange={setObjectsConfidence}
+            />
+          )}
           <Button
             variant="contained"
             size="large"

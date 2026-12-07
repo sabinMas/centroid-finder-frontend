@@ -12,6 +12,7 @@ const MODES = [
   { id: 'color', name: 'Color', description: 'Tracks a color.', speed: 'fast', experimental: false, license: null, params: [] },
   { id: 'motion', name: 'Motion', description: 'Tracks movement.', speed: 'medium', experimental: true, license: 'Apache-2.0', params: [] },
   { id: 'click', name: 'Click to Track', description: 'Tracks a boxed object.', speed: 'medium', experimental: true, license: 'Apache-2.0', params: [] },
+  { id: 'objects', name: 'Objects', description: 'Tracks everyday objects.', speed: 'slow', experimental: true, license: 'Apache-2.0', params: [] },
 ];
 
 // Tall enough that the whole first frame is on screen: mouse drags outside the viewport never reach the page.
@@ -90,4 +91,114 @@ test('the results player loads the processed video by its file name', async ({ p
   await page.getByRole('button', { name: /process video/i }).click();
 
   await expect(page.locator('video')).toHaveAttribute('src', '/videos/clip.mp4');
+});
+
+// ---- Objects mode: settings panel and what it sends ----
+
+const OBJECTS_JOB_ID = '7a1d2c3e-4b5f-4a6b-8c7d-9e0f1a2b3c4d';
+
+/** Mocks the job start and its status, and returns the URLs the page asked to start a job with. */
+async function mockObjectsJob(page) {
+  const started = [];
+  await page.route('**/process/clip.mp4*', function startJob(route) {
+    started.push(route.request().url());
+    route.fulfill({ status: 202, json: { jobId: OBJECTS_JOB_ID } });
+  });
+  await page.route(`**/process/${OBJECTS_JOB_ID}/status`, function stillRunning(route) {
+    route.fulfill({ json: { status: 'processing' } });
+  });
+  return started;
+}
+
+test('Objects mode shows the class filter and confidence slider and sends what was chosen', async ({ page }) => {
+  const started = await mockObjectsJob(page);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Objects' }).click();
+  const filter = page.getByLabel('Filter by class (optional)');
+  await expect(filter).toBeVisible();
+  await expect(page.getByText('Original (click to pick color)')).toHaveCount(0);
+
+  await filter.fill('person');
+  await page.getByRole('option', { name: 'person', exact: true }).click();
+  await filter.fill('car');
+  await page.getByRole('option', { name: 'car', exact: true }).click();
+
+  const slider = page.getByRole('slider', { name: 'Confidence threshold' });
+  await slider.focus();
+  await slider.press('Home');
+  for (let i = 0; i < 9; i++) await slider.press('ArrowRight');
+  await expect(page.getByText('Confidence threshold:')).toContainText('0.10');
+
+  await page.getByRole('button', { name: /process video/i }).click();
+  await expect.poll(function startedCount() { return started.length; }).toBe(1);
+
+  const params = new URL(started[0]).searchParams;
+  expect(params.get('mode')).toBe('objects');
+  expect(params.get('classes')).toBe('person,car');
+  expect(params.get('confidence')).toBe('0.1');
+  expect(params.has('targetColor') || params.has('threshold')).toBe(false);
+});
+
+test('Objects mode with no class chosen sends no classes and the default confidence', async ({ page }) => {
+  const started = await mockObjectsJob(page);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Objects' }).click();
+  await expect(page.getByLabel('Filter by class (optional)')).toBeVisible();
+  await page.getByRole('button', { name: /process video/i }).click();
+  await expect.poll(function startedCount() { return started.length; }).toBe(1);
+
+  const params = new URL(started[0]).searchParams;
+  expect(params.get('mode')).toBe('objects');
+  expect(params.has('classes')).toBe(false);
+  expect(params.get('confidence')).toBe('0.4');
+});
+
+// ---- the annotated video in the results ----
+
+/** Mocks a finished mode job whose result carries `annotated` (a path or null). */
+async function mockFinishedJob(page, annotated) {
+  const summary = {
+    version: 1, mode: 'motion', params: {}, video: { width: 160, height: 120, duration: 3.39 },
+    sampling: { fps: 10, frames_sampled: 34 },
+    tracks: [{ id: 1, label: 'motion', first_seen: 0.5, last_seen: 3.3, frames: 29, avg_confidence: 1 }],
+    counts: { motion: 1 }, backend: 'cpu', annotated_video: annotated ? 'x.annotated.mp4' : null,
+  };
+  await page.route('**/process/clip.mp4*', function startJob(route) {
+    route.fulfill({ status: 202, json: { jobId: OBJECTS_JOB_ID } });
+  });
+  await page.route(`**/process/${OBJECTS_JOB_ID}/status`, function jobIsDone(route) {
+    route.fulfill({ json: { status: 'done', result: {
+      tracks: `/results/${OBJECTS_JOB_ID}.tracks.csv`, summary: `/results/${OBJECTS_JOB_ID}.summary.json`, annotated,
+    } } });
+  });
+  await page.route(`**/results/${OBJECTS_JOB_ID}.summary.json`, function sendSummary(route) { route.fulfill({ json: summary }); });
+  await page.route(`**/results/${OBJECTS_JOB_ID}.tracks.csv`, function sendTracks(route) {
+    route.fulfill({ contentType: 'text/csv', body: 'timestamp,frame,track_id,label,confidence,x,y,box_x,box_y,box_w,box_h\n0.50,30,1,motion,1.00,80,60,40,30,80,60\n' });
+  });
+}
+
+test('a finished job with an annotated video shows it above the results player', async ({ page }) => {
+  const annotated = `/results/${OBJECTS_JOB_ID}.annotated.mp4`;
+  await mockFinishedJob(page, annotated);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Motion' }).click();
+  await page.getByRole('button', { name: /process video/i }).click();
+
+  await expect(page.getByText('Annotated video')).toBeVisible();
+  await expect(page.locator(`video[src="${annotated}"]`)).toHaveCount(1);
+  await expect(page.locator('video[src="/videos/clip.mp4"]')).toHaveCount(1);
+});
+
+test('a finished job without an annotated video shows no annotated section', async ({ page }) => {
+  await mockFinishedJob(page, null);
+  await page.goto('/preview/clip.mp4');
+
+  await page.getByRole('button', { name: 'Motion' }).click();
+  await page.getByRole('button', { name: /process video/i }).click();
+
+  await expect(page.locator('video[src="/videos/clip.mp4"]')).toHaveCount(1);
+  await expect(page.getByText('Annotated video')).toHaveCount(0);
 });

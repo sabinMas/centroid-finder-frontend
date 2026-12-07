@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- `src/components/settings/ObjectsModePanel.jsx`: settings panel for the Objects mode — a multi-select Autocomplete for filtering by COCO class and a confidence slider (0.01–1.0, default 0.4).
+- `src/components/TrackResultsPanel.jsx`: plays `result.annotated` (the pre-annotated MP4 written by the processor) when the server returns a non-null annotated path.
+- `src/lib/resultLink.js`: exports `ANNOTATED_LINK_PATTERN` and `isTrackResult` now accepts the optional `annotated` field (`"/results/<uuid>.annotated.mp4"` or `null`).
+- `src/api/process.js`: `startProcessingJob` accepts `classes` (string[]) and `confidence` (number) in opts for the objects mode.
+
 ### Fixed
 - `src/pages/VideoPreview.jsx`: Motion mode (and Faces without the `webgpu` flag) showed the Color mode's "click to pick color" and binarized views; they now show the plain first frame (`src/components/PlainFramePreview.jsx`).
 - `src/pages/VideoPreview.jsx`: Click to Track left Process Video enabled before a box was drawn, so the request was rejected with a 400; the button is now disabled until a box exists.

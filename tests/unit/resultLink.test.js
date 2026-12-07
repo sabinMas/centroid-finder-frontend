@@ -51,11 +51,35 @@ describe('isSafeResultLink', () => {
 describe('isTrackResult', () => {
   const UUID = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
 
-  it('accepts a valid { tracks, summary } object', () => {
+  it('accepts a valid { tracks, summary } object (no annotated field, backward compat)', () => {
     expect(isTrackResult({
       tracks: `/results/${UUID}.tracks.csv`,
       summary: `/results/${UUID}.summary.json`,
     })).to.equal(true);
+  });
+
+  it('accepts { tracks, summary, annotated: "/results/<uuid>.annotated.mp4" }', () => {
+    expect(isTrackResult({
+      tracks: `/results/${UUID}.tracks.csv`,
+      summary: `/results/${UUID}.summary.json`,
+      annotated: `/results/${UUID}.annotated.mp4`,
+    })).to.equal(true);
+  });
+
+  it('accepts { tracks, summary, annotated: null } when processor wrote no file', () => {
+    expect(isTrackResult({
+      tracks: `/results/${UUID}.tracks.csv`,
+      summary: `/results/${UUID}.summary.json`,
+      annotated: null,
+    })).to.equal(true);
+  });
+
+  it('rejects an external URL in annotated', () => {
+    expect(isTrackResult({
+      tracks: `/results/${UUID}.tracks.csv`,
+      summary: `/results/${UUID}.summary.json`,
+      annotated: `https://evil.com/${UUID}.annotated.mp4`,
+    })).to.equal(false);
   });
 
   it('rejects when tracks is a plain .csv (not .tracks.csv)', () => {
