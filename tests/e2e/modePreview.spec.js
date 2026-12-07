@@ -29,6 +29,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('the mode gallery renders without React warnings in the console', async ({ page }) => {
+  const warnings = [];
+  page.on('console', function collectReactWarnings(message) {
+    if (message.type() === 'error' && /React does not recognize|Unknown prop/.test(message.text())) {
+      warnings.push(message.text());
+    }
+  });
+
+  await page.goto('/preview/clip.mp4');
+  await expect(page.getByRole('button', { name: 'Motion' })).toBeVisible();
+
+  expect(warnings).toEqual([]);
+});
+
 test('Motion mode shows the plain first frame, not the color picker view', async ({ page }) => {
   await page.goto('/preview/clip.mp4');
   await expect(page.getByText('Original (click to pick color)')).toBeVisible();
