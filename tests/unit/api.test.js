@@ -208,6 +208,18 @@ describe('api endpoints', () => {
       expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=objects&confidence=0.4');
     });
 
+    it('with mode=animals sends only the confidence, not classes, targetColor or threshold', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'animals', confidence: 0.55, classes: ['cat'] });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=animals&confidence=0.55');
+    });
+
+    it('with mode=animals and no settings at all sends only the mode', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'animals' });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=animals');
+    });
+
     it('with mode=objects and no settings at all sends only the mode', async () => {
       fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
       await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'objects' });
