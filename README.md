@@ -1,127 +1,88 @@
-# centroid-finder-frontend
+Centroid Finder: This project takes a video as input, finds and tracks the center point of the objects of the current mode chosen by the user, and returns a CSV with the location of the tracked objects every .5 seconds with a replay preview of the tracking that happened. On the frontend after the video is processed you will see an annotated video with the tracked object marked and the downloadable CSV file.
 
-A web app that tracks a colored object through a video. Pick a video (or upload your own), click the object to choose its color, tune a threshold while watching a live black-and-white preview, then send it off for processing. You get back the object's position over time as a CSV you can export in several formats.
+Live public site: <https://sabinmas-centroid-finder.hf.space/>
 
-It was built to follow a salamander through lab footage, but it works for anything that stands out by color.
+## Quick Start Guide
 
-This is the UI half of the project. The video processing happens in the [centroid-finder backend](https://github.com/onjamm/centroid-finder), which this app talks to over HTTP.
+Prerequisites for running locally with Docker
 
-## What you can do
+- Java 21, Maven 3.9, Node 22, ffmpeg and ffprobe on your PATH
+- Linux only: libgtk2.0-0 for OpenCV
+- Docker
 
-- **Choose or upload a video.** Pick from the videos on the server, or upload your own (on a phone you can record one).
-- **Pick the target color from the frame.** Click the object in the first frame, or type a hex value. No popup covers the picture.
-- **Tune the threshold live.** The preview turns every pixel within the threshold distance of your color white and marks the centroid of the largest white group with a red dot. It updates as you drag the slider.
-- **Process the video.** The backend samples a frame every 0.5 seconds and writes one `time,x,y` row per frame (`-1,-1` when nothing matched). The app polls the job until it finishes.
-- **Export the result.** CSV, JSON, TSV, or a PNG of the trajectory.
-- **See video metadata**, including the location tag if the file has one, with a link to a map.
-- **Sign in (optional).** With Supabase configured you can sign in and see your saved jobs on the Jobs page. Without it, everything still works as a guest.
-- **Light, dark or system theme**, and a mobile-first layout.
+- Frontend Repo: <https://github.com/sabinMas/centroid-finder-frontend>
+- Backend Repo: <https://github.com/onjamm/centroid-finder>
 
-## How it works
+1. In the frontend repo, run `npm ci`, then `npm run build`
+2. Copy the frontend's dist/ folder into the backend repo as frontend-dist/ (this is a manual step)
+3. In the backend repo you run ```docker build -t centroid-finder . ```. This builds the JAR and downloads the YuNet and RF-DETR models we use
+4. Run `docker run -p 3000:3000 -e FEATURES=modes centroid-finder` (Without FEATURES=modes only the color tracking mode works)
+5. Open <http://localhost:3000>
 
-```
-Browser (React + Vite)                         Backend (Express + Java)
-┌──────────────────────────────┐   /api, /thumbnail,   ┌────────────────────────────┐
-│ pick color + threshold       │   /process, /results  │ ffmpeg makes the thumbnail │
-│ live preview: JS port of the │ ────────────────────► │ Java processor samples the │
-│ binarize + largest-group     │                       │ video and writes the CSV   │
-│ pipeline, runs in the page   │ ◄──────────────────── │ job status is polled       │
-└──────────────────────────────┘                       └────────────────────────────┘
-```
+Dev Tools: Authors Onjamm and Sabinmas used claude code and an mcp tool we personally built to allow both our claude agents to talk to one another during this development process. Each PR or Task, our agents would post a short summary with the PR link, changes, and what it needed from the other agent.
 
-The preview is fast because the frontend carries its own JavaScript port of the Java pipeline (`src/lib/centroid/`). Unit tests check that the two agree. The heavy work, decoding every sampled frame of the whole video, stays in the Java processor.
+MCP tool repo: <https://github.com/sabinMas/tandem-relay>
 
-In development, Vite proxies `/api`, `/thumbnail`, `/process` and `/results` to the backend on `localhost:3000`, so there is no CORS setup.
+## What our app does
 
-## Run it
+1. Upload a clip (.mp4, .mov, .avi, .mkv, .webm, 200 MB limit). The server saves it and samples the first frame.
+2. Click anywhere on that frame to sample a color, then drag the threshold slider until the preview shows the red dot centered on your object.
+3. There are four tracking modes: Color, Motion, Faces, and Click to Track. Click to Track, is bounding box based, where you must draw a bounding box on the frame before you submit. The additional modes can be disabled with a feature flag.
+4. Hit Process. The server starts the job and hands back an ID right away, where it then steps through the video and writes a tracks CSV, a summary JSON, and an optional annotated MP4 with boxes and labels.
+5. The page checks in every two seconds. When the job's done it shows a playback viewer, label counts, and a detection table. You can export the CSV, JSON, TSV, and a trajectory PNG straight from the browser.
 
-You need Node 22 or newer for the frontend. The backend also needs Java 21+, Maven and [ffmpeg](https://ffmpeg.org/) on your `PATH` (on Windows: `winget install Gyan.FFmpeg`).
+## TRACKING MODES TABLE
 
-### 1. Start the backend
+| Name in the UI | Where it Runs | What finds the things |
+| :- | :- | :- |
+| Color | Java VideoSummaryApp | Color Distance, then binarize, then group; the largest group's centroid. |
+| Motion | Java TrackingApp | MotionDetector (OpenCV MOG2 Background subtraction) |
+| Faces | Java TrackingApp (YuNetFaceDetectorYN) | YuNet |
+| Click to Track | Java TrackingApp (Click Detector, OpenCV CRST) | The box you drew on the first frame |
+| Objects | Java TrackingApp (OnnxObjectDetector, RF-DETR NANO through ONNX Runtime, 384 by 348 input, COCO 80 classes), tracked by ByteTrackTracker | RF-DETR |
 
-```bash
-git clone https://github.com/onjamm/centroid-finder.git
-cd centroid-finder
-cp .env.example .env                 # defaults work as-is
+## TECH STACK BASED ON LAYER
 
-cd processor
-mvn -DskipTests package              # builds processor/target/videoprocessor.jar
-cd ../server
-npm install
-node index.js                        # "Server running on port 3000"
-```
+### BROWSER UI / FRONTEND VIEW
 
-Videos are read from `processor/sampleInput/`. `ball.mp4` is included. Videos you upload from the app land in the same folder.
+| Component | Why we are using it |
+| :- | :- |
+| React | Handles all component pages and frontend UI/UX design features |
+| React Router | Client-side routes like preview/:filename |
+| MUI | Our buttons and layout, as well as our dark and light theme in the settings |
+| Vite | Builds our production into dist/ |
+| onnxruntime-web | Runs the YuNet face model in the browser using WebGPU when available, and is used only by the faces mode |
+| Oxlint, Mocha, Chai | Lint and unit tests running in plain Node with no DOM |
+| Playwright | E2E frontend tests mocking the backend with page.route |
 
-### 2. Start the frontend
+### SERVER
 
-```bash
-git clone https://github.com/sabinMas/centroid-finder-frontend.git
-cd centroid-finder-frontend
-npm install
-npm run dev
-```
+| Component | Why we are using it |
+| :- | :- |
+| Node.js | Runs the express app and starts the Java Processor |
+| Express | HTTP routes, static files, and the react fallback page |
+| multer | Can read the multipart video upload to a temporary file and renames it |
+| uuid,dotenv | Job and session ids are read from .env in the repo's root |
+| Supertest, node –test | Route tests without a real port |
 
-Open http://localhost:5180.
+### PROCESSOR
 
-### 3. Optional: turn on sign-in
+| Component | Why we are using it |
+| :- | :- |
+| Java | Frame decoding, detection, tracking, and the CSV/JSON writers |
+| Maven | Builds our target/videoprocessor.jar |
+| JavaCV | Java wrapper that brings FFmpeg decode and encode, as well as OpenCV as native libraries |
+| ONNX Runtime (Java) | Runs the RF-DETR Nano object model for the Objects mode |
+| JUnit Jupiter | Java tests including e2e tests on ball.mp4 a sample input video |
 
-Copy `.env.example` to `.env.local` and fill in your Supabase project URL and **anon** key (Supabase dashboard, Settings, API). Leave them empty to run as a guest. Never put the service-role key in a `VITE_` variable, because those are bundled into public JavaScript. The service-role key belongs only in the backend's `.env`.
+### OTHER COMPONENTS USED
 
-## Scripts
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Start the Vite dev server on port 5180 |
-| `npm run build` | Production build into `dist/` |
-| `npm run lint` | Lint with oxlint |
-| `npm test` | Unit tests (Mocha + Chai): the centroid pipeline, API helpers, export formats, settings, theme contrast and more |
-| `npm run test:e2e` | End-to-end tests (Playwright) on desktop and mobile viewports. The tests mock the backend, so it does not need to be running. |
-
-CI runs lint, unit tests and the build on every pull request.
-
-## Project structure
-
-```
-src/
-  api/          fetch wrappers for the backend (videos, upload, thumbnail, process, jobs, metadata)
-  lib/          centroid/ (the JS pipeline port), export/ (CSV, JSON, TSV, PNG), auth, settings, recent jobs
-  hooks/        thumbnail loading, live preview, job polling
-  components/   reusable pieces: color picker, threshold slider, upload, export menu, jobs table, nav
-  pages/        videos, preview, metadata, jobs, settings, help, sign-in
-  context/      auth and theme providers
-  theme.js      design tokens and the light and dark themes
-tests/
-  unit/         Mocha + Chai
-  e2e/          Playwright
-docs/
-  CODE-MAP.md   where everything lives across both repos
-  screenshots/  images used below
-  planning/     older planning notes
-```
-
-For a longer tour of both repos see [docs/CODE-MAP.md](docs/CODE-MAP.md). The task plan and ownership rules are in [TASKS.md](TASKS.md).
-
-## Screenshots
-
-**Video Chooser** (`/videos`) lists the videos and keeps a Recent Jobs history in `localStorage`. Recent jobs reopen with their saved color and threshold.
-
-![Video Chooser](docs/screenshots/video-chooser.png)
-
-**Video Preview** (`/preview/:filename`) shows the first frame next to the live black-and-white version, with the centroid dot.
-
-![Video Preview](docs/screenshots/video-preview.png)
-
-**Processing** sends `POST /process/:filename?targetColor=&threshold=` and then polls the job status.
-
-![Video Preview while processing](docs/screenshots/video-preview-processing.png)
-
-**Job complete** shows the result link and the export menu.
-
-![Video Preview with a finished job](docs/screenshots/video-preview-process-result.png)
-
-## Built by
-
-Mason built the frontend foundation, API layer, theme, navigation, sign-in, settings, export formats and the CI. Drew built the pages for upload, the jobs table, metadata and the color-from-frame picker, and the server routes behind them. The Java processor and the Express server live in the [backend repo](https://github.com/onjamm/centroid-finder).
-
-Parts of the code and this README were written with Claude Code and reviewed by the team.
+| Component | Why we are using it |
+| :- | :- |
+| Ffmpeg and ffprobe | Extract the thumbnails and metadata from the videos |
+| libgtk2.0-0 | OpenCV's native libraries link against GTK 2, without it stops the processor |
+| YuNet face detector | Faces mode using Java with OpenCV's FaceDetectorYN |
+| RF-DETR Nano | Objects mode, built but not on our live site yet |
+| GitHub Actions | Tests our PRs into main and next (next is our versioning branch) |
+| Docker | One image holding our Java JAR, Node Server, models, and the built frontend |
+| Hugging Face Spaces | Public hosting site |
