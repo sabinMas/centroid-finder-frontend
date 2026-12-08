@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Changed
+- `src/pages/HelpPage.jsx`: rewritten for the app as it is now. It covers all seven modes, the mode cards, results (tracks table, summary, annotated video), troubleshooting and the temporary storage on the demo site, adds an "On this page" list of jump links, and no longer talks about signing in (accounts were removed). `src/pages/SettingsPage.jsx` and `src/components/settings/SettingsForm.jsx`: settings are grouped into Appearance, Color tracking defaults and Your data cards, the threshold has a slider next to its number field, an "Unsaved changes" tag shows while the form differs from what is saved, and "Clear recent jobs" empties the Recent Jobs list.
 - `src/pages/LandingPage.jsx` (new) is now the page at `/`: a hero, the tracking modes this build offers (all seven with the `modes` flag, Color without it), three steps and a closing call to action, using theme colors in light and dark mode. The nav's first tab is renamed from "Track color" to "Videos", and the "Centroid Finder" name links to the landing page. The top bar is now fully opaque and sticky, so scrolled content no longer shows through it (`src/theme.js`).
 
 ## [0.7.0] - 2026-12-07
