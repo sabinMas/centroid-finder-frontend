@@ -8,6 +8,7 @@ import { expect } from 'chai';
 import { getVideoMetadata, getVideos, uploadVideo } from '../../src/api/videos.js';
 import { getJobs } from '../../src/api/jobs.js';
 import { getJobStatus, startProcessingJob } from '../../src/api/process.js';
+import { getModes } from '../../src/api/modes.js';
 import { getThumbnailUrl } from '../../src/api/thumbnail.js';
 import { jsonResponse, stubFetch } from './testDoubles.js';
 
@@ -181,6 +182,70 @@ describe('api endpoints', () => {
       fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
       await startProcessingJob('my clip #2.mp4', '00FF00', 10);
       expect(fetchStub.calls[0].url).to.equal('/process/my%20clip%20%232.mp4?targetColor=00FF00&threshold=10');
+    });
+
+    it('with mode=color includes mode, targetColor and threshold', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'color' });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=color&targetColor=FF0000&threshold=60');
+    });
+
+    it('with mode=click includes mode and box, not targetColor or threshold', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'click', box: '10,20,50,80' });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=click&box=10%2C20%2C50%2C80');
+    });
+
+    it('with mode=objects sends the classes as one comma list and the confidence, not targetColor or threshold', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'objects', classes: ['person', 'traffic light'], confidence: 0.55 });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=objects&classes=person%2Ctraffic+light&confidence=0.55');
+    });
+
+    it('with mode=objects and no classes chosen sends no classes parameter (the server then uses every class)', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'objects', classes: [], confidence: 0.4 });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=objects&confidence=0.4');
+    });
+
+    it('with mode=animals sends only the confidence, not classes, targetColor or threshold', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'animals', confidence: 0.55, classes: ['cat'] });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=animals&confidence=0.55');
+    });
+
+    it('with mode=animals and no settings at all sends only the mode', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'animals' });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=animals');
+    });
+
+    it('with mode=objects and no settings at all sends only the mode', async () => {
+      fetchStub = stubFetch(jsonResponse({ jobId: 'abc' }, 202));
+      await startProcessingJob('ball.mp4', 'FF0000', 60, { mode: 'objects' });
+      expect(fetchStub.calls[0].url).to.equal('/process/ball.mp4?mode=objects');
+    });
+  });
+
+  describe('getModes', () => {
+    const MODES = [
+      { id: 'color', name: 'Color', description: 'Track by color', speed: 'fast', experimental: false, license: null, params: [] },
+      { id: 'click', name: 'Click to track', description: 'Draw a box', speed: 'medium', experimental: true, license: 'Apache-2.0', params: [] },
+    ];
+
+    it('GETs /api/modes and returns the array', async () => {
+      fetchStub = stubFetch(jsonResponse(MODES));
+      expect(await getModes()).to.deep.equal(MODES);
+      expect(fetchStub.calls).to.have.lengthOf(1);
+      expect(fetchStub.calls[0].url).to.equal('/api/modes');
+      expect(fetchStub.calls[0].options?.method ?? 'GET').to.equal('GET');
+    });
+
+    it('surfaces the error message on 404 (flag off)', async () => {
+      fetchStub = stubFetch(jsonResponse({ error: 'Not found' }, 404));
+      let thrown;
+      try { await getModes(); } catch (err) { thrown = err; }
+      expect(thrown?.message).to.equal('Not found');
     });
   });
 
