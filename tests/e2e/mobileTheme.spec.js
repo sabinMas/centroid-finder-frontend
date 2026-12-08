@@ -89,11 +89,13 @@ test.describe('on a phone (360 x 740, touch)', () => {
       const found = [];
       // Buttons, the toggle buttons, and text fields. Links inside a sentence are not included:
       // they are text, and the rule does not apply to them.
-      document.querySelectorAll('button, input:not([type="hidden"])').forEach(function check(element) {
+      // A slider's own input is an invisible overlay on its thumb; the slider as a whole (its root)
+      // is what a finger hits, so that is measured instead.
+      document.querySelectorAll('button, input:not([type="hidden"]):not([type="range"]), .MuiSlider-root').forEach(function check(element) {
         const box = element.getBoundingClientRect();
         if (box.width === 0 || box.height === 0) return;
         if (box.height < minimum - 0.5) {
-          found.push(`${element.tagName.toLowerCase()} "${(element.textContent || element.getAttribute('aria-label') || element.id || '').trim().slice(0, 30)}" is ${Math.round(box.height)} px`);
+          found.push(`${element.tagName.toLowerCase()} "${(element.textContent || element.getAttribute('aria-label') || element.id || element.className || '').trim().slice(0, 30)}" is ${Math.round(box.height)} px`);
         }
       });
       return found;
@@ -125,7 +127,7 @@ test.describe('on a phone (360 x 740, touch)', () => {
 
   test('the Help page text column is a readable width', async ({ page }) => {
     await page.goto('/help');
-    const paragraph = page.getByText('Centroid Finder follows a colored object').first();
+    const paragraph = page.getByText('Centroid Finder follows something through a video').first();
     const width = await paragraph.evaluate((element) => element.getBoundingClientRect().width);
     expect(width).toBeLessThanOrEqual(360);
   });
@@ -143,7 +145,7 @@ test.describe('on a wide screen (1280 x 800)', () => {
 
   test('the Help text column is capped at a comfortable reading width', async ({ page }) => {
     await page.goto('/help');
-    const paragraph = page.getByText('Centroid Finder follows a colored object').first();
+    const paragraph = page.getByText('Centroid Finder follows something through a video').first();
     const width = await paragraph.evaluate((element) => element.getBoundingClientRect().width);
     // About 68 characters of 16 px text is roughly 650 px; the old layout was 850 px or more.
     expect(width).toBeLessThanOrEqual(720);

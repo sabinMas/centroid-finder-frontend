@@ -68,6 +68,41 @@ test('Reset to defaults puts the defaults back and forgets the saved values', as
   expect(await page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY)).toBeNull();
 });
 
+test('the slider and the number field stay in step, and unsaved changes are flagged', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+
+  await page.getByLabel('Default threshold').fill('300');
+  await expect(page.getByRole('slider', { name: 'Threshold slider' })).toHaveValue('300');
+  await expect(page.getByText('Unsaved changes')).toBeVisible();
+
+  await page.getByRole('slider', { name: 'Threshold slider' }).press('Home');
+  await expect(page.getByLabel('Default threshold')).toHaveValue('0');
+
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+});
+
+test('Clear recent jobs empties the list that the Videos tab shows', async ({ page }) => {
+  // Init scripts run again on every navigation, so seed only on the first page load of the test.
+  await page.addInitScript(function seedRecentJob() {
+    if (window.sessionStorage.getItem('seeded')) return;
+    window.sessionStorage.setItem('seeded', '1');
+    window.localStorage.setItem('centroidFinder.recentJobs', JSON.stringify([
+      { jobId: 'job-1', filename: 'salamander1.mp4', targetColorHex: 'FF0000', threshold: 60, startedAt: '2026-12-01T10:00:00.000Z' },
+    ]));
+  });
+  await page.goto('/settings');
+  await expect(page.getByText('1 recent job saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear recent jobs' }).click();
+  await expect(page.getByText('Recent jobs cleared.')).toBeVisible();
+  await expect(page.getByText('No recent jobs saved.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Clear recent jobs' })).toBeDisabled();
+
+  await page.goto('/videos');
+  await expect(page.getByText('Recent Jobs')).toHaveCount(0);
+});
+
 test('corrupt saved settings fall back to the defaults instead of breaking the page', async ({ page }) => {
   await page.addInitScript(function seedBadSettings(key) {
     window.localStorage.setItem(key, '{this is not json');
@@ -101,7 +136,8 @@ test('the Help page shows the guide', async ({ page }) => {
     'Picking the color',
     'The threshold',
     'Processing and the results file',
-    'Guest or signed in',
+    'Accounts and privacy',
+    'If something goes wrong',
   ]) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
