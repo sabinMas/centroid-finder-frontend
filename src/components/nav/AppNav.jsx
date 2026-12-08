@@ -1,4 +1,4 @@
-// Top navigation bar. On a wide screen: three tabs for the tools (Track color, Metadata, Jobs) on
+// Top navigation bar. On a wide screen: three tabs for the tools (Videos, Metadata, Jobs) on
 // the left and Help and Settings on the right. On a phone-sized screen (narrower than
 // the `md` breakpoint, 900 px) those collapse into a menu button that opens a drawer with the
 // same destinations, so nothing is squeezed or wraps onto a second line.
@@ -7,7 +7,8 @@
 // whether the phone menu is open. There is no sign-in: jobs belong to the browser (a cookie).
 //
 // WHERE THIS FITS: src/App.jsx renders this above every page, outside the error boundary. The
-// look (blurred sticky bar, the 44 px touch targets on phones) comes from src/theme.js.
+// look (solid sticky bar, the 44 px touch targets on phones) comes from src/theme.js. The
+// "Centroid Finder" name links to the landing page at "/".
 import { useState } from 'react';
 import {
   AppBar,
@@ -30,7 +31,7 @@ import { Link, useLocation } from 'react-router-dom';
 
 /** Tabs for the tools. `match` says which URLs keep the tab highlighted. */
 const TOOL_TABS = [
-  { label: 'Track color', to: '/videos', match: /^\/(videos|preview)(\/|$)/ },
+  { label: 'Videos', to: '/videos', match: /^\/(videos|preview)(\/|$)/ },
   { label: 'Metadata', to: '/metadata', match: /^\/metadata(\/|$)/ },
   { label: 'Jobs', to: '/jobs', match: /^\/jobs(\/|$)/ },
 ];
@@ -71,9 +72,21 @@ export function AppNav() {
   }
 
   return (
-    <AppBar position="static" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+    <AppBar
+      position="sticky"
+      color="inherit"
+      elevation={0}
+      sx={{ borderBottom: 1, borderColor: 'divider', zIndex: (theme) => theme.zIndex.appBar }}
+    >
       <Toolbar sx={{ gap: 2 }}>
-        <Typography variant="h6" component="span" color="primary" sx={{ flexGrow: { xs: 1, md: 0 } }}>
+        <Typography
+          variant="h6"
+          component={Link}
+          to="/"
+          color="primary"
+          aria-label="Centroid Finder home"
+          sx={{ flexGrow: { xs: 1, md: 0 }, textDecoration: 'none' }}
+        >
           Centroid Finder
         </Typography>
 

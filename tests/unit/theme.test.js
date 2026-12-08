@@ -169,11 +169,14 @@ describe('theme', () => {
       expect(solid.style['&:hover'].backgroundColor).to.equal(DESIGN_TOKENS.dark.actionHover);
     });
 
-    it('has a sticky, translucent top bar', () => {
-      const bar = createAppTheme('light').components.MuiAppBar.styleOverrides.root;
-      expect(bar.position).to.equal('sticky');
-      expect(bar.backgroundColor).to.equal(DESIGN_TOKENS.light.bar);
-      expect(bar.backdropFilter).to.include('blur');
+    it('has a sticky, fully opaque top bar, so scrolling content never shows through it', () => {
+      for (const mode of ['light', 'dark']) {
+        const bar = createAppTheme(mode).components.MuiAppBar.styleOverrides.root;
+        expect(bar.position).to.equal('sticky');
+        expect(bar.backgroundColor).to.equal(DESIGN_TOKENS[mode].bar);
+        expect(DESIGN_TOKENS[mode].bar).to.match(/^#[0-9a-f]{6}$/i);
+        expect(bar.backdropFilter).to.equal(undefined);
+      }
     });
 
     it('provides the 25 shadow levels MUI needs, with none at level 0', () => {

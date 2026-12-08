@@ -6,7 +6,8 @@
 //   - the system font (SF Pro on Apple devices), tight headings, generous whitespace
 //   - quiet neutral grays with ONE accent color (a clear blue), used only for actions and focus
 //   - hairline borders instead of heavy shadows; soft 12px corners; pill-shaped buttons
-//   - a translucent, blurred top bar, and a true dark mode (black canvas, raised dark surfaces)
+//   - a solid sticky top bar (page content never shows through it while you scroll), and a true
+//     dark mode (black canvas, raised dark surfaces)
 //
 // WHERE THIS FITS: src/context/ThemeModeContext.jsx calls createAppTheme('light' | 'dark') and
 // gives the result to MUI's ThemeProvider. Pages and components never hard-code a color: they
@@ -58,7 +59,7 @@ export const DESIGN_TOKENS = {
     danger: '#d70015',
     success: '#1f7a35',
     warning: '#a85a00',
-    bar: 'rgba(245, 245, 247, 0.8)',
+    bar: '#ffffff',
   },
   dark: {
     canvas: '#000000',
@@ -73,7 +74,7 @@ export const DESIGN_TOKENS = {
     danger: '#ff6961',
     success: '#32d74b',
     warning: '#ffb340',
-    bar: 'rgba(22, 22, 23, 0.8)',
+    bar: '#161617',
   },
 };
 
@@ -174,16 +175,15 @@ export function createAppTheme(mode) {
         },
       },
 
-      // The top bar: translucent so the page shows through it, blurred like a macOS toolbar,
-      // and sticky so the navigation is always in reach.
+      // The top bar: sticky so the navigation is always in reach, and fully opaque so scrolling
+      // content never shows through it (a translucent bar made text and images ghost behind the
+      // tabs). The hairline under it comes from AppNav.
       MuiAppBar: {
         styleOverrides: {
           root: {
             position: 'sticky',
             top: 0,
             backgroundColor: colors.bar,
-            backdropFilter: 'saturate(180%) blur(20px)',
-            WebkitBackdropFilter: 'saturate(180%) blur(20px)',
             color: colors.text,
             backgroundImage: 'none',
             boxShadow: 'none',

@@ -1,10 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-test('redirects / to /videos', async ({ page }) => {
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/videos$/);
-});
-
 test('renders a list entry for each available video and navigates to its preview page', async ({ page }) => {
   await page.route('**/api/videos', function respondWithVideoList(route) {
     route.fulfill({ json: ['salamander1.mp4', 'salamander2.mov'] });

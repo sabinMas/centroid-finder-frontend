@@ -1,5 +1,5 @@
 // F-N1: the navigation bar. Each tab and link must open its route, the current
-// tab must be highlighted, and the original tool must keep working under "Track color".
+// tab must be highlighted, and the original tool must keep working under "Videos".
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -8,11 +8,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('redirects / to /videos and highlights the Track color tab', async ({ page }) => {
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/videos$/);
-  await expect(page.getByRole('tab', { name: 'Track color' })).toHaveAttribute('aria-selected', 'true');
+test('/videos highlights the Videos tab, and no tab is highlighted on the landing page', async ({ page }) => {
+  await page.goto('/videos');
+  await expect(page.getByRole('tab', { name: 'Videos' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Metadata' })).toHaveAttribute('aria-selected', 'false');
+  await page.goto('/');
+  await expect(page.getByRole('tab', { selected: true })).toHaveCount(0);
+});
+
+test('the nav says Videos, not Track color, and the name links to the landing page', async ({ page }) => {
+  await page.goto('/jobs');
+  await expect(page.getByRole('tab', { name: 'Track color' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Centroid Finder home' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('the Metadata tab opens /metadata and is highlighted', async ({ page }) => {
@@ -45,14 +54,14 @@ test('Help and Settings open their pages and no tool tab is highlighted', async 
   }
 });
 
-test('Track color stays highlighted on a preview page and brings you back to /videos', async ({ page }) => {
+test('Videos stays highlighted on a preview page and brings you back to /videos', async ({ page }) => {
   await page.route('**/thumbnail/**', function respondWithNothing(route) {
     route.fulfill({ status: 404, json: { error: 'No thumbnail' } });
   });
   await page.goto('/preview/salamander1.mp4');
-  await expect(page.getByRole('tab', { name: 'Track color' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Videos' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('tab', { name: 'Jobs' }).click();
-  await page.getByRole('tab', { name: 'Track color' }).click();
+  await page.getByRole('tab', { name: 'Videos' }).click();
   await expect(page).toHaveURL(/\/videos$/);
 });
 

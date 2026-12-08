@@ -63,7 +63,7 @@ test.describe('on a phone (360 x 740, touch)', () => {
 
     const menu = page.getByRole('navigation', { name: 'Menu' });
     await expect(menu).toBeVisible();
-    for (const name of ['Track color', 'Metadata', 'Jobs', 'Help', 'Settings']) {
+    for (const name of ['Videos', 'Metadata', 'Jobs', 'Help', 'Settings']) {
       await expect(menu.getByRole('link', { name })).toBeVisible();
     }
     await expect(menu.getByRole('link', { name: 'Settings' })).toHaveClass(/Mui-selected/);
@@ -136,7 +136,7 @@ test.describe('on a wide screen (1280 x 800)', () => {
 
   test('the original tabs and links are shown and there is no menu button', async ({ page }) => {
     await page.goto('/settings');
-    await expect(page.getByRole('tab', { name: 'Track color' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Videos' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Help and settings' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
   });

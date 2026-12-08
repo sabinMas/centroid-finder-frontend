@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- `src/pages/LandingPage.jsx` (new) is now the page at `/`: a hero, the tracking modes this build offers (all seven with the `modes` flag, Color without it), three steps and a closing call to action, using theme colors in light and dark mode. The nav's first tab is renamed from "Track color" to "Videos", and the "Centroid Finder" name links to the landing page. The top bar is now fully opaque and sticky, so scrolled content no longer shows through it (`src/theme.js`).
+
 ## [0.7.0] - 2026-12-07
 
 Multi-mode tracking, phase 1: mode gallery, settings per mode (Color, Motion, Click to track, Faces, Objects, Animals, Cars), in-browser face preview, and a results player with boxes and track ids. The new modes need the backend `modes` flag (and `webgpu` for the face preview); with all flags off the app is the v0.6.0 app.

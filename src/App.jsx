@@ -1,12 +1,13 @@
-// Top-level route table. "/" redirects to the Video Chooser, and each page owns
+// Top-level route table. "/" is the landing page, and each page owns
 // its own data loading, so this file only maps URLs to page components. The
 // navigation bar sits above every route, outside the error boundary, so it keeps working
 // when a page crashes.
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { AppNav } from './components/nav/AppNav.jsx';
 import { HelpPage } from './pages/HelpPage.jsx';
 import { JobsPage } from './pages/JobsPage.jsx';
+import { LandingPage } from './pages/LandingPage.jsx';
 import { MetadataPage } from './pages/MetadataPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { VideoChooser } from './pages/VideoChooser.jsx';
@@ -37,7 +38,7 @@ export default function App() {
       <AppNav />
       <ErrorBoundary resetKey={pathname}>
         <Routes>
-          <Route path="/" element={<Navigate to="/videos" replace />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/videos" element={<VideoChooser />} />
           <Route path="/preview/:filename" element={<KeyedVideoPreview />} />
           <Route path="/metadata/:filename?" element={<MetadataPage />} />

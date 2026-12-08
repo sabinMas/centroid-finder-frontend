@@ -21,7 +21,7 @@ const SECTIONS = [
   {
     heading: 'Choosing a video',
     paragraphs: [
-      'On the Track color tab, pick a video from the list, or upload your own with the Upload video ' +
+      'On the Videos tab, pick a video from the list, or upload your own with the Upload video ' +
         'button (on a phone you can also record one). Uploaded videos are stored on the computer that ' +
         'runs the server and are not sent anywhere else. mp4, mov, avi, mkv and webm files work.',
     ],
@@ -63,7 +63,7 @@ const SECTIONS = [
   {
     heading: 'The tabs',
     paragraphs: [
-      'Track color is the original tool described above. Metadata shows details about a video, such as ' +
+      'Videos is the original tool described above. Metadata shows details about a video, such as ' +
         'its length, size and where it was filmed if the file says so. Jobs lists your past jobs. Help ' +
         'and Settings are on the right of the bar, next to Sign in.',
     ],
